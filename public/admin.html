@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель — КомпМастер</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .table-wrapper {
+            overflow-x: auto;
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(50, 52, 50, 0.27);
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            color: var(--text);
+        }
+        th, td {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+        }
+        th {
+            background-color: var(--primary);
+            color: var(--card-bg);
+            font-weight: 600;
+        }
+        tr:hover {
+            background-color: rgba(9, 132, 227, 0.05);
+        }
+        .status-new { background-color: #0984e3; }
+        .status-confirmed { background-color: #00b894; }
+        .status-in_progress { background-color: #e17055; }
+        .status-done { background-color: #636e72; }
+        .status-cancelled { background-color: #d63031; } 
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #ff4d4f;
+            background: transparent;
+            color: #ff4d4f;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .action-btn:hover {
+            background: #ff4d4f;
+            color: #fff;
+        }
+        .status-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-select {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(128, 128, 128, 0.3);
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .toast-notification {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background-color: #00b894;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+        }
+        .toast-notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .filters-panel {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+    }
+    .tabs-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .tab-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(128, 128, 128, 0.3);
+        background-color: var(--card-bg);
+        color: var(--text);
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 0.9rem;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .tab-btn:hover {
+        border-color: var(--accent);
+    }
+    .tab-btn.active {
+        background-color: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+    }
+    .admin-search {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(128, 128, 128, 0.3);
+        background-color: var(--card-bg);
+        color: var(--text);
+        font-family: inherit;
+        min-width: 240px;
+        outline: none;
+    }
+    .admin-search:focus {
+        border-color: var(--accent);
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin: 20px 0;
+    }
+    .stat-card {
+        background-color: var(--card-bg);
+        padding: 18px 20px;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(50, 52, 50, 0.15);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border-left: 4px solid var(--accent);
+    }
+    .stat-card span {
+        font-size: 0.9rem;
+        color: #636e72;
+    }
+    .stat-card strong {
+        font-size: 1.6rem;
+        color: var(--primary);
+    }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="top-panel">
+            <div class="logo">
+                <div class="logo-icon">🔧</div>
+                <span>КомпМастер — Админ-панель</span>
+            </div>
+            <nav>
+                <a href="index.html">На сайт</a> |
+                <a href="bookings.html">Записи</a> |
+                <a href="admin.html">Админ-панель</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <h1 style="text-align: center;">Управление записями</h1>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Всего записей</span>
+                <strong id="stat-total">0</strong>
+            </div>
+            <div class="stat-card" style="border-left-color: #0984e3;">
+                <span>Новых сегодня</span>
+                <strong id="stat-today">0</strong>
+            </div>
+            <div class="stat-card" style="border-left-color: #e17055;">
+                <span>В работе</span>
+                <strong id="stat-in-progress">0</strong>
+            </div>
+            <div class="stat-card" style="border-left-color: #00b894;">
+                <span>Общий заработок</span>
+                <strong id="stat-revenue">0 BYN</strong>
+            </div>
+        </div>
+        <div class="filters-panel">
+            <div class="tabs-group" id="status-tabs">
+                <button class="tab-btn active" data-status="all">Все</button>
+                <button class="tab-btn" data-status="new">Новые</button>
+                <button class="tab-btn" data-status="confirmed">Подтверждённые</button>
+                <button class="tab-btn" data-status="in_progress">В работе</button>
+                <button class="tab-btn" data-status="done">Выполненные</button>
+                <button class="tab-btn" data-status="cancelled">Отменённые</button>
+            </div>
+            <input type="text" id="admin-search" class="admin-search" placeholder="Поиск по имени или телефону...">
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input type="text" id="admin-search" class="admin-search" placeholder="Поиск по имени или телефону...">
+                <button id="export-csv-btn" class="tab-btn" style="background-color: var(--primary); color: #fff;">📥 Экспорт в CSV</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>№</th>
+                        <th>Клиент</th>
+                        <th>Телефон</th>
+                        <th>Услуга</th>
+                        <th>Дата/Время</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-table-body">
+                    <tr>
+                        <td colspan="7" style="text-align: center;">⏳ Загрузка данных...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+    <footer>
+        <strong>КомпМастер</strong>
+        <p>Панель администратора © 2026</p>
+    </footer>
+    <div id="toast" class="toast-notification">Статус обновлён!</div>
+    <script>
+        const tableBody = document.getElementById('admin-table-body');
+        const toast = document.getElementById('toast');
+        const statusTabs = document.getElementById('status-tabs');
+        const adminSearch = document.getElementById('admin-search');
+        const STATUSES = ['new', 'confirmed', 'in_progress', 'done', 'cancelled'];
+        let allBookings = [];
+        let currentStatusFilter = 'all';
+        let currentSearchQuery = '';
+        function showNotification(message) {
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+        function applyFiltersAndRender() {
+            const filtered = allBookings.filter(booking => {
+                const status = booking.status || 'new';
+                const matchesStatus = currentStatusFilter === 'all' || status === currentStatusFilter;
+                const name = (booking.client_name || '').toLowerCase();
+                const phone = (booking.client_phone || '').toLowerCase();
+                const matchesSearch = name.includes(currentSearchQuery) || phone.includes(currentSearchQuery);
+                return matchesStatus && matchesSearch;
+            });
+            if (filtered.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Записей по выбранным фильтрам не найдено</td></tr>';
+                return;
+            }
+            tableBody.innerHTML = filtered.map((booking, index) => {
+                const currentStatus = booking.status || 'new';
+                const optionsHtml = STATUSES.map(status => 
+                    `<option value="${status}" ${status === currentStatus ? 'selected' : ''}>${status}</option>`
+                ).join('');
+                return `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${booking.client_name}</strong></td>
+                        <td>${booking.client_phone}</td>
+                        <td>${booking.service_name || 'Не указана'}</td>
+                        <td>${booking.booking_date || '—'} ${booking.booking_time || ''}</td>
+                        <td>
+                            <div class="status-cell">
+                                <span class="status-badge status-${currentStatus}">${currentStatus}</span>
+                                <select class="status-select" data-id="${booking.id}">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                        </td>
+                        <td>
+                            <button class="action-btn delete-btn" data-id="${booking.id}">Удалить</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        async function loadAdminBookings() {
+            try {
+                const response = await fetch('/api/bookings');
+                if (!response.ok) throw new Error('Ошибка загрузки записей');
+                allBookings = await response.json();
+                applyFiltersAndRender();
+            } catch (error) {
+                console.error(error);
+                tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #d63031;">❌ Не удалось загрузить записи</td></tr>';
+            }
+        }
+        statusTabs.addEventListener('click', (event) => {
+            const btn = event.target.closest('.tab-btn');
+            if (!btn) return;
+            statusTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentStatusFilter = btn.dataset.status;
+            applyFiltersAndRender();
+        });
+        adminSearch.addEventListener('input', (event) => {
+            currentSearchQuery = event.target.value.trim().toLowerCase();
+            applyFiltersAndRender();
+        });
+        tableBody.addEventListener('change', async (event) => {
+            const select = event.target.closest('.status-select');
+            if (!select) return;
+            const id = select.dataset.id;
+            const newStatus = select.value;
+            select.disabled = true;
+            try {
+                const res = await fetch(`/api/bookings/${id}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                if (!res.ok) throw new Error('Не удалось обновить статус');
+                showNotification(`Статус изменён на «${newStatus}»`);
+                await loadAdminBookings();
+                await loadAdminStats();
+            } catch (error) {
+                console.error(error);
+                alert('Ошибка при обновлении статуса');
+                select.disabled = false;
+            }
+        });
+        tableBody.addEventListener('click', async (event) => {
+            const btn = event.target.closest('.delete-btn');
+            if (!btn) return;
+            if (confirm('Удалить эту запись из базы данных?')) {
+                const id = btn.dataset.id;
+                try {
+                    const res = await fetch(`/api/bookings/${id}`, { method: 'DELETE' });
+                    if (!res.ok) throw new Error('Ошибка удаления');
+                    showNotification('Запись удалена');
+                    await loadAdminBookings();
+                    await loadAdminStats();
+                } catch (error) {
+                    console.error(error);
+                    alert('Не удалось удалить запись');
+                }
+            }
+        });
+        async function loadAdminStats() {
+            try {
+                const res = await fetch('/api/stats');
+                if (!res.ok) throw new Error('Ошибка загрузки статистики');
+                const stats = await res.json();
+                const inProgressObj = stats.byStatus.find(item => item.status === 'in_progress');
+                const inProgressCount = inProgressObj ? inProgressObj.count : 0;
+                document.getElementById('stat-total').textContent = stats.totalBookings;
+                document.getElementById('stat-today').textContent = stats.newToday ?? 0;
+                document.getElementById('stat-in-progress').textContent = inProgressCount;
+                document.getElementById('stat-revenue').textContent = `${stats.totalRevenue} BYN`;
+            } catch (error) {
+                console.error('Ошибка статистики:', error);
+            }
+        }
+        loadAdminBookings();
+        loadAdminStats();
+        const exportCsvBtn = document.getElementById('export-csv-btn');
+        if (exportCsvBtn) {
+            exportCsvBtn.addEventListener('click', () => {
+                const dataToExport = allBookings.filter(booking => {
+                    const status = booking.status || 'new';
+                    const matchesStatus = currentStatusFilter === 'all' || status === currentStatusFilter;
+                    const name = (booking.client_name || '').toLowerCase();
+                    const phone = (booking.client_phone || '').toLowerCase();
+                    return matchesStatus && (name.includes(currentSearchQuery) || phone.includes(currentSearchQuery));
+                });
+                if (dataToExport.length === 0) {
+                    alert('Нет записей для экспорта');
+                    return;
+                }
+                const today = new Date().toISOString().split('T')[0];
+                const fileName = `mric-bookings-${today}.csv`;
+                const lines = [
+                    '# MRIC Academy Export | Student: Мурашко Артём Александрович',
+                    'ID;Клиент;Телефон;Услуга;Дата;Время;Статус;Проблема'
+                ];
+                dataToExport.forEach(b => {
+                    const cleanProblem = (b.problem_description || '').replace(/[\r\n;]+/g, ' ');
+                    const row = [
+                        b.id,
+                        b.client_name,
+                        b.client_phone,
+                        b.service_name || 'Не указана',
+                        b.booking_date || '',
+                        b.booking_time || '',
+                        b.status || 'new',
+                        cleanProblem
+                    ].join(';');
+                    lines.push(row);
+                });
+                const csvContent = '\uFEFF' + lines.join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = fileName;
+                link.click();
+                URL.revokeObjectURL(url);
+                showNotification(`Файл ${fileName} скачан!`);
+            });
+        }
+        const notificationSound = new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU9vT18A' + 'A'.repeat(200) + '////' + 'A'.repeat(200) + '////');
+        setInterval(async () => {
+            try {
+                const response = await fetch('/api/bookings');
+                if (!response.ok) return;
+                const freshBookings = await response.json();
+                if (freshBookings.length > allBookings.length) {
+                    const diff = freshBookings.length - allBookings.length;
+                    allBookings = freshBookings;
+                    applyFiltersAndRender();
+                   await loadAdminStats();
+                    showNotification(`🔔 Поступила новая заявка (+${diff})!`);
+                    notificationSound.play().catch(err => console.warn('Браузер заблокировал звук до первого клика:', err));
+                } else {
+                    allBookings = freshBookings;
+                    applyFiltersAndRender();
+                    await loadAdminStats();
+                }
+            } catch (error) {
+                console.error('Ошибка фонового обновления:', error);
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,7 +1,6 @@
 const express = require('express');
 const app = express();
 const db = require('./database');
-app.use(require('cors')());
 app.use(express.json());
 app.use((req, res, next) => {
     console.log(new Date().toISOString(), req.method, req.url);
@@ -13,6 +12,7 @@ app.use(express.static('../public'));
 app.get('/api/stats', (req, res) => {
     const totalBookings = db.prepare('SELECT COUNT(*) AS count FROM bookings').get().count;
     const byStatus = db.prepare('SELECT status, COUNT(*) AS count FROM bookings GROUP BY status').all();
+    const newToday = db.prepare("SELECT COUNT(*) AS count FROM bookings WHERE DATE(created_at) = DATE('now', 'localtime')").get().count;
     const totalRevenue = db.prepare(`
         SELECT COALESCE(SUM(s.price), 0) AS total
         FROM bookings b
@@ -22,6 +22,7 @@ app.get('/api/stats', (req, res) => {
     res.json({
         totalBookings,
         byStatus,
+        newToday,
         totalRevenue,
         _db_tables: tables
     });
