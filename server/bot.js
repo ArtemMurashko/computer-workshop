@@ -89,7 +89,7 @@ bot.on('callback_query', async (query) => {
         await bot.sendMessage(chatId, '📍 Адрес: г. Могилёв, ул. Первомайская, 10\n📞 Телефон: +375 (29) 123-45-67\n🕒 Время работы: 09:00 – 20:00');
     }
     if (query.data === 'book') {
-        await bot.sendMessage(chatId, '📝 Чтобы записаться на ремонт, заполните форму на нашем.');
+        await bot.sendMessage(chatId, '📝 Чтобы записаться на ремонт, заполните форму на нашем сайте.');
     }
     await bot.answerCallbackQuery(query.id);
 });
