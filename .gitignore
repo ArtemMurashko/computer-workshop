@@ -1,2 +1,4 @@
 node_modules/
 master.db*
+.env
+*.env
