@@ -24,3 +24,5 @@ db.exec(`
     );
 `);
 module.exports = db;
+try { db.exec("ALTER TABLE bookings ADD COLUMN telegram_id TEXT"); } catch (e) {}
+try { db.exec("ALTER TABLE bookings ADD COLUMN _bot_version TEXT"); } catch (e) {}

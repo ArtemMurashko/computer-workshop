@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../database');
+const { notifyMaster } = require('../bot');
 router.post('/', (req, res) => {
     const client_name = req.body.client_name || req.body.name;
     const client_phone = req.body.client_phone || req.body.phone;
@@ -32,6 +33,7 @@ router.post('/', (req, res) => {
         status
     );
     const newBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(info.lastInsertRowid);
+    notifyMaster(newBooking);
     res.status(201).json(newBooking);
 });
 router.get('/', (req, res) => {
