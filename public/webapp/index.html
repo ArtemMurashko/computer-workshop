@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mric-webapp" content="day13-Мурашко Артём Александрович">
+    <title>КомпМастер — Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="welcome-screen" class="tab-section active">
+        <div class="card">
+            <div class="welcome-header">
+                <img id="user-avatar-img" class="avatar" style="display: none;" alt="Аватар">
+                <div id="user-avatar-fallback" class="avatar">👤</div>
+                <div>
+                    <h1>Привет, <span id="user-name">Гость</span>! 👋</h1>
+                    <p class="subtitle" style="margin: 0;">Сервисный центр «КомпМастер»</p>
+                </div>
+            </div>
+            <div class="section-title">О мастере</div>
+            <ul class="info-list">
+                <li>👨‍🔧 <span><strong>Мастер:</strong> Артём (опыт работы 2 года)</span></li>
+                <li>💻 <span><strong>Специализация:</strong> ремонт и чистка ПК, ноутбуков и офисной техники</span></li>
+                <li>⚡ <span><strong>Скорость:</strong> диагностика и базовое обслуживание в день обращения</span></li>
+                <li>🛡️ <span><strong>Гарантия:</strong> честная цена, прозрачная смета и гарантия на все работы</span></li>
+            </ul>
+            <div class="nav-buttons">
+                <button type="button" class="btn" id="btn-show-services">📋 Наши услуги</button>
+                <button type="button" class="btn btn-secondary" id="btn-show-bookings">📅 Мои записи</button>
+            </div>
+        </div>
+    </div>
+    <div id="services-section" class="tab-section">
+        <div class="card">
+            <div class="section-title">Наши услуги</div>
+            <p class="hint">Раздел в разработке...</p>
+            <button type="button" class="btn btn-secondary back-home-btn">◀️ На главный экран</button>
+        </div>
+    </div>
+    <div id="bookings-section" class="tab-section">
+        <div class="card">
+            <div class="section-title">Мои записи</div>
+            <p class="hint">Раздел в разработке...</p>
+            <button type="button" class="btn btn-secondary back-home-btn">◀️ На главный экран</button>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        const user = tg.initDataUnsafe?.user;
+        const userNameEl = document.getElementById('user-name');
+        const avatarImg = document.getElementById('user-avatar-img');
+        const avatarFallback = document.getElementById('user-avatar-fallback');
+        if (user) {
+            if (user.first_name) {
+                userNameEl.textContent = user.first_name;
+                avatarFallback.textContent = user.first_name.charAt(0).toUpperCase();
+            }
+            if (user.photo_url) {
+                avatarImg.src = user.photo_url;
+                avatarImg.style.display = 'block';
+                avatarFallback.style.display = 'none';
+            }
+        }
+        const sections = document.querySelectorAll('.tab-section');
+        function showSection(sectionId) {
+            sections.forEach(sec => sec.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+        document.getElementById('btn-show-services').addEventListener('click', () => {
+            showSection('services-section');
+        });
+        document.getElementById('btn-show-bookings').addEventListener('click', () => {
+            showSection('bookings-section');
+        });
+        document.querySelectorAll('.back-home-btn').forEach(btn => {
+            btn.addEventListener('click', () => showSection('welcome-screen'));
+        });
+        tg.MainButton.setText('📝 Записаться');
+        tg.MainButton.show();
+        tg.MainButton.onClick(() => {
+            showSection('services-section');
+        });
+    </script>
+</body>
+</html>
