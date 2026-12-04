@@ -23,6 +23,10 @@ db.exec(`
         FOREIGN KEY (service_id) REFERENCES services(id)
     );
 `);
+try {
+    db.exec("ALTER TABLE services ADD COLUMN popular INTEGER DEFAULT 0");
+    db.exec("UPDATE services SET popular = 1 WHERE id IN (1, 2)");
+} catch (e) {}
 module.exports = db;
 try { db.exec("ALTER TABLE bookings ADD COLUMN telegram_id TEXT"); } catch (e) {}
 try { db.exec("ALTER TABLE bookings ADD COLUMN _bot_version TEXT"); } catch (e) {}
