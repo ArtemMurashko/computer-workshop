@@ -237,10 +237,6 @@
         document.querySelectorAll('.back-home-btn').forEach(btn => {
             btn.addEventListener('click', () => showSection('welcome-screen', 'back'));
         });
-        tg.MainButton.hide();
-        tg.MainButton.onClick(() => {
-            alert(`Переход к оформлению (${selectedServices.length} услуг)`);
-        });
         let selectedDate = null;
         let selectedTime = null;
         let allBookingsCache = [];
@@ -348,14 +344,19 @@
                 }
                 const tgFullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Клиент из Telegram';
                 const servicesNames = selectedServices.map(s => s.name).join(', ');
+                const userProblem = document.getElementById('webapp-problem').value.trim();
+                const userAddress = document.getElementById('webapp-address').value.trim();
                 const totalSum = selectedServices.reduce((sum, s) => sum + s.price, 0);
+                const detailsParts = [`Mini App: ${servicesNames} (Итого: ${totalSum} BYN)`];
+                if (userProblem) detailsParts.push(`Проблема: ${userProblem}`);
+                if (userAddress) detailsParts.push(`Адрес: ${userAddress}`);
                 const data = {
                     client_name: tgFullName,
                     client_phone: phone,
                     service_id: selectedServices[0]?.id || null,
                     booking_date: selectedDate,
                     booking_time: selectedTime,
-                    problem_description: detailsParts.join(' | '),
+                    problem_description: detailsParts.join(' | '),  
                     telegram_id: user?.id ? String(user.id) : null,
                     _webapp_v: 'mric-15'
                 };
@@ -407,14 +408,6 @@
                     tg.MainButton.setText('Далее →');
                     tg.MainButton.show();
                 }
-            }
-        });
-        document.getElementById('back-to-services-btn').addEventListener('click', () => {
-            showSection('services-section');
-            if (selectedServices.length > 0) {
-                document.getElementById('services-summary').classList.add('visible');
-                tg.MainButton.setText('Далее →');
-                tg.MainButton.show();
             }
         });
         document.getElementById('back-to-datetime-btn').addEventListener('click', () => {
