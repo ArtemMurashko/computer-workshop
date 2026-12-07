@@ -40,7 +40,7 @@ function getNext7DaysButtons() {
     return buttons;
 }
 function getTimeButtons() {
-    const timeSlots = ['9:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+    const timeSlots = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00',];
     const timeKeyboard = [];
     for (let i = 0; i < timeSlots.length; i += 3) {
         timeKeyboard.push(
