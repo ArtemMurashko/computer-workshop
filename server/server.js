@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const app = express();
 const db = require('./database');
@@ -6,6 +7,7 @@ app.use((req, res, next) => {
     console.log(new Date().toISOString(), req.method, req.url);
     next();
 });
+const PORT = process.env.PORT || 3000;
 app.use('/api/services', require('./routes/services'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use(express.static('../public'));
@@ -34,4 +36,4 @@ app.get('/api/health', (req, res) => {
         day: 6
     });
 });
-app.listen(3000, () => console.log('http://localhost:3000'));
+app.listen(PORT, () => console.log(`Сервер запущен на порту ${PORT}`));

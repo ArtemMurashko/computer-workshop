@@ -28,8 +28,8 @@
                 </li>
             </ul>
             <div class="nav-buttons">
-                <button type="button" class="btn" id="btn-show-services">📋 Наши услуги</button>
-                <button type="button" class="btn btn-secondary" id="btn-show-bookings">📅 Мои записи</button>
+                <button type="button" class="btn" id="btn-show-services">Наши услуги</button>
+                <button type="button" class="btn btn-secondary" id="btn-show-bookings">Мои записи</button>
             </div>
         </div>
     </div>
@@ -38,10 +38,59 @@
         <div id="services-list">
             <p class="hint">Загрузка услуг...</p>
         </div>
-        <button type="button" class="btn btn-secondary back-home-btn" style="margin-top: 8px;">◀️ На главный экран</button>
+        <button type="button" class="btn btn-secondary back-home-btn" style="margin-top: 8px;">◀️ На главный
+            экран</button>
         <div id="services-summary" class="summary-bar">
             Выбрано: 0 услуг | Итого: 0 BYN
         </div>
+    </div>
+    <div id="datetime-section" class="tab-section">
+        <div class="section-title">1. Выберите дату</div>
+        <div id="dates-list" class="dates-scroll"></div>
+        <div id="time-block" style="display: none;">
+            <div class="section-title">2. Выберите время</div>
+            <div id="time-slots-list" class="time-grid"></div>
+        </div>
+        <button type="button" class="btn btn-secondary" id="back-to-services-btn" style="margin-top: 8px;">◀️ К выбору услуг</button>
+    </div>
+    <div id="confirm-section" class="tab-section">
+        <div class="card">
+            <div class="section-title">Проверьте данные записи</div>
+            <div class="confirm-label">Выбранные услуги:</div>
+            <ul id="confirm-services" class="confirm-services-list"></ul>
+            <div class="confirm-row">
+                <span class="confirm-label">Имя:</span>
+                <span id="confirm-name" class="confirm-value">Гость</span>
+            </div>
+            <div class="confirm-row">
+                <span class="confirm-label">Дата:</span>
+                <span id="confirm-date" class="confirm-value">—</span>
+            </div>
+            <div class="confirm-row">
+                <span class="confirm-label">Время:</span>
+                <span id="confirm-time" class="confirm-value">—</span>
+            </div>
+            <div class="confirm-row">
+                <span class="confirm-label">Итого:</span>
+                <span id="confirm-total" class="confirm-value confirm-total">0 BYN</span>
+            </div>
+            <div style="margin-top: 12px;">
+                <label for="webapp-phone" class="confirm-label">Телефон для связи:</label>
+                <input type="tel" id="webapp-phone" placeholder="+375 (29) 123-45-67" required>
+                <div style="margin-top: 8px;">
+                    <label for="webapp-problem" class="confirm-label">Описание проблемы (необязательно):</label>
+                    <textarea id="webapp-problem" rows="2" placeholder="Например: сильно греется ноутбук, шумит кулер..."></textarea>
+                </div>
+                <div style="margin-top: 8px;">
+                    <label for="webapp-address" class="confirm-label">Адрес выезда (если нужен мастер на дом):</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="webapp-address" placeholder="Улица, дом, квартира" style="margin-bottom: 0;">
+                        <button type="button" class="btn btn-secondary" id="btn-get-location" style="width: auto; white-space: nowrap; padding: 10px 12px;">Указать адрес</button>
+                    </div>
+                </div>                
+            </div>
+        </div>
+        <button type="button" class="btn btn-secondary" id="back-to-datetime-btn">◀️ Изменить дату и время</button>
     </div>
     <div id="bookings-section" class="tab-section">
         <div class="card">
@@ -71,9 +120,17 @@
             }
         }
         const sections = document.querySelectorAll('.tab-section');
-        function showSection(sectionId) {
-            sections.forEach(sec => sec.classList.remove('active'));
-            document.getElementById(sectionId).classList.add('active');
+        function showSection(sectionId, direction = 'forward') {
+            sections.forEach(sec => {
+                sec.classList.remove('active', 'slide-left', 'slide-right');
+            });
+            const target = document.getElementById(sectionId);
+            target.classList.add('active', direction === 'back' ? 'slide-right' : 'slide-left');
+            if (sectionId === 'datetime-section' || sectionId === 'confirm-section') {
+                tg.BackButton.show();
+            } else {
+                tg.BackButton.hide();
+            }
         }
         let selectedServices = [];
         async function loadWebAppServices() {
@@ -178,13 +235,239 @@
             showSection('bookings-section');
         });
         document.querySelectorAll('.back-home-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSection('welcome-screen'));
+            btn.addEventListener('click', () => showSection('welcome-screen', 'back'));
         });
         tg.MainButton.hide();
         tg.MainButton.onClick(() => {
             alert(`Переход к оформлению (${selectedServices.length} услуг)`);
         });
-    </script>
+        let selectedDate = null;
+        let selectedTime = null;
+        let allBookingsCache = [];
+        async function initDateTimeScreen() {
+            selectedDate = null;
+            selectedTime = null;
+            document.getElementById('time-block').style.display = 'none';
+            try {
+                allBookingsCache = await (await fetch('/api/bookings')).json();
+            } catch (e) {
+                console.error('Не удалось загрузить занятые слоты:', e);
+                allBookingsCache = [];
+            }
+            const datesListEl = document.getElementById('dates-list');
+            const daysOfWeek = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+            const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+            let html = '';
+            for (let i = 1; i <= 7; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                const dayName = daysOfWeek[d.getDay()];
+                const dayNum = d.getDate();
+                const monthName = months[d.getMonth()];
+                const label = `${dayName} ${dayNum} ${monthName}`;
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(dayNum).padStart(2, '0');
+                const isoDate = `${yyyy}-${mm}-${dd}`;
+                html += `<button type="button" class="date-chip" data-date="${isoDate}">${label}</button>`;
+            }
+            datesListEl.innerHTML = html;
+            datesListEl.querySelectorAll('.date-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    datesListEl.querySelectorAll('.date-chip').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedDate = btn.dataset.date;
+                    selectedTime = null;
+                    tg.MainButton.hide();
+                    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                    renderTimeSlots(selectedDate);
+                });
+            });
+        }
+        function renderTimeSlots(dateStr) {
+            const timeBlock = document.getElementById('time-block');
+            const slotsListEl = document.getElementById('time-slots-list');
+            const slots = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+            const busyTimes = allBookingsCache
+                .filter(b => b.booking_date === dateStr && b.status !== 'cancelled')
+                .map(b => b.booking_time);
+            slotsListEl.innerHTML = slots.map(time => {
+                const isBusy = busyTimes.includes(time);
+                return `<button type="button" class="time-slot" data-time="${time}" ${isBusy ? 'disabled' : ''}>${time}</button>`;
+            }).join('');
+            timeBlock.style.display = 'block';
+            slotsListEl.querySelectorAll('.time-slot:not(:disabled)').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    slotsListEl.querySelectorAll('.time-slot').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedTime = btn.dataset.time;
+                    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                    tg.MainButton.setText('Далее →');
+                    tg.MainButton.show();
+                });
+            });
+        }
+        function showConfirmScreen() {
+            const servicesUl = document.getElementById('confirm-services');
+            servicesUl.innerHTML = selectedServices
+                .map(s => `<li>${s.name} — <strong>${s.price} BYN</strong></li>`)
+                .join('');
 
+            const tgFullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Гость';
+            document.getElementById('confirm-name').textContent = tgFullName;
+            document.getElementById('confirm-date').textContent = selectedDate;
+            document.getElementById('confirm-time').textContent = selectedTime;
+            const totalSum = selectedServices.reduce((sum, s) => sum + s.price, 0);
+            document.getElementById('confirm-total').textContent = `${totalSum} BYN`;
+            showSection('confirm-section');
+            tg.MainButton.setText('✅ Подтвердить запись');
+            tg.MainButton.show();
+        }
+        tg.MainButton.hide();
+        tg.MainButton.onClick(async () => {
+            const isServicesActive = document.getElementById('services-section').classList.contains('active');
+            const isDateTimeActive = document.getElementById('datetime-section').classList.contains('active');
+            const isConfirmActive = document.getElementById('confirm-section').classList.contains('active');
+            if (isServicesActive) {
+                if (selectedServices.length === 0) return;
+                document.getElementById('services-summary').classList.remove('visible');
+                tg.MainButton.hide();
+                showSection('datetime-section');
+                await initDateTimeScreen();
+            } else if (isDateTimeActive) {
+                if (!selectedDate || !selectedTime) return;
+                showConfirmScreen();
+            } else if (isConfirmActive) {
+                const phoneInput = document.getElementById('webapp-phone');
+                const phone = phoneInput.value.trim();
+                if (!phone) {
+                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+                    phoneInput.focus();
+                    alert('Пожалуйста, укажите номер телефона для связи');
+                    return;
+                }
+                const tgFullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Клиент из Telegram';
+                const servicesNames = selectedServices.map(s => s.name).join(', ');
+                const totalSum = selectedServices.reduce((sum, s) => sum + s.price, 0);
+                const data = {
+                    client_name: tgFullName,
+                    client_phone: phone,
+                    service_id: selectedServices[0]?.id || null,
+                    booking_date: selectedDate,
+                    booking_time: selectedTime,
+                    problem_description: detailsParts.join(' | '),
+                    telegram_id: user?.id ? String(user.id) : null,
+                    _webapp_v: 'mric-15'
+                };
+                tg.MainButton.showProgress();
+                try {
+                    const response = await fetch('/api/bookings', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Telegram-Init-Data': tg.initData || ''
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    if (!response.ok) {
+                        throw new Error('Ошибка сервера при сохранении записи');
+                    }
+                    if (tg.HapticFeedback) {
+                        tg.HapticFeedback.notificationOccurred('success');
+                    }
+                    if (tg.initData) {
+                        tg.showAlert('Записано!', () => {
+                            tg.close();
+                        });
+                    } else {
+                        alert('Записано!');
+                    }
+                } catch (error) {
+                    console.error('Ошибка отправки заявки:', error);
+                    if (tg.HapticFeedback) {
+                        tg.HapticFeedback.notificationOccurred('error');
+                    }
+                    alert('Не удалось сохранить запись. Попробуйте ещё раз.');
+                } finally {
+                    tg.MainButton.hideProgress();
+                }
+            }
+        });
+        tg.BackButton.onClick(() => {
+            const isConfirmActive = document.getElementById('confirm-section').classList.contains('active');
+            const isDateTimeActive = document.getElementById('datetime-section').classList.contains('active');
+            if (isConfirmActive) {
+                showSection('datetime-section', 'back');
+                tg.MainButton.setText('Далее →');
+                tg.MainButton.show();
+            } else if (isDateTimeActive) {
+                showSection('services-section', 'back');
+                if (selectedServices.length > 0) {
+                    document.getElementById('services-summary').classList.add('visible');
+                    tg.MainButton.setText('Далее →');
+                    tg.MainButton.show();
+                }
+            }
+        });
+        document.getElementById('back-to-services-btn').addEventListener('click', () => {
+            showSection('services-section');
+            if (selectedServices.length > 0) {
+                document.getElementById('services-summary').classList.add('visible');
+                tg.MainButton.setText('Далее →');
+                tg.MainButton.show();
+            }
+        });
+        document.getElementById('back-to-datetime-btn').addEventListener('click', () => {
+            showSection('datetime-section', 'back');
+            tg.MainButton.setText('Далее →');
+            tg.MainButton.show();
+        });
+        document.getElementById('back-to-services-btn').addEventListener('click', () => {
+            showSection('services-section', 'back');
+            if (selectedServices.length > 0) {
+                document.getElementById('services-summary').classList.add('visible');
+                tg.MainButton.setText('Далее →');
+                tg.MainButton.show();
+            }
+        });
+        document.getElementById('btn-get-location').addEventListener('click', () => {
+            const addressInput = document.getElementById('webapp-address');
+            const btn = document.getElementById('btn-get-location');
+            const fillCoords = (lat, lon) => {
+                addressInput.value = `Координаты: ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                btn.textContent = 'Указать адрес';
+            };
+            btn.textContent = '...';
+            if (tg.LocationManager && tg.isVersionAtLeast('8.0')) {
+                tg.LocationManager.init(() => {
+                    if (tg.LocationManager.isLocationAvailable) {
+                        tg.LocationManager.getLocation((loc) => {
+                            if (loc) {
+                                fillCoords(loc.latitude, loc.longitude);
+                            } else {
+                                btn.textContent = 'Указать адрес';
+                                addressInput.focus();
+                            }
+                        });
+                    } else {
+                        btn.textContent = 'Указать адрес';
+                        addressInput.focus();
+                    }
+                });
+            } else if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => fillCoords(pos.coords.latitude, pos.coords.longitude),
+                    () => {
+                        btn.textContent = 'Указать адрес';
+                        addressInput.focus();
+                    }
+                );
+            } else {
+                btn.textContent = 'Указать адрес';
+                addressInput.focus();
+            }
+        });
+    </script>
 </body>
 </html>
