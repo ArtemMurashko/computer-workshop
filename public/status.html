@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверка статуса</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f4f6f9;
+            color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+        }
+        .status-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        .indicator-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 20px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .indicator-box.online {
+            background-color: #e6f9ed;
+            color: #137333;
+        }
+        .indicator-box.offline {
+            background-color: #fce8e6;
+            color: #c5221f;
+        }
+        .dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .online .dot {
+            background-color: #1e8e3e;
+            box-shadow: 0 0 8px #1e8e3e;
+        }
+        .offline .dot {
+            background-color: #d93025;
+            box-shadow: 0 0 8px #d93025;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.95rem;
+        }
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+        .stat-label {
+            color: #666;
+        }
+        .stat-val {
+            font-weight: 600;
+        }
+        .footer-note {
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: #888;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="status-card">
+        <h2 style="margin-top: 0;">Статус системы КомпМастер</h2>
+
+        <div id="status-banner" class="indicator-box offline">
+            <span class="dot"></span>
+            <span id="status-text">Проверка соединения...</span>
+        </div>
+        <div id="stats-container">
+            <div class="stat-row">
+                <span class="stat-label">Uptime сервера:</span>
+                <span id="val-uptime" class="stat-val">—</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Записей в БД (услуги / заявки):</span>
+                <span id="val-db" class="stat-val">—</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Версия Node.js:</span>
+                <span id="val-node" class="stat-val">—</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Время сервера:</span>
+                <span id="val-time" class="stat-val">—</span>
+            </div>
+        </div>
+        <div class="footer-note">Автообновление каждые 10 секунд</div>
+    </div>
+    <script>
+        async function checkHealth() {
+            const banner = document.getElementById('status-banner');
+            const statusText = document.getElementById('status-text');
+            try {
+                const res = await fetch('/api/health');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                banner.className = 'indicator-box online';
+                statusText.textContent = 'Сервер работает (Online)';
+                document.getElementById('val-uptime').textContent = `${data.uptime} сек.`;
+                document.getElementById('val-db').textContent = `${data.db_stats.total} (${data.db_stats.services} / ${data.db_stats.bookings})`;
+                document.getElementById('val-node').textContent = data.node_version;
+                document.getElementById('val-time').textContent = new Date(data.server_time).toLocaleString('ru-RU');
+            } catch (error) {
+                banner.className = 'indicator-box offline';
+                statusText.textContent = 'Сервер не отвечает (Offline)';
+            }
+        }
+        checkHealth();
+        setInterval(checkHealth, 10000);
+    </script>
+</body>
+</html>

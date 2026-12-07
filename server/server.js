@@ -37,3 +37,26 @@ app.get('/api/health', (req, res) => {
     });
 });
 app.listen(PORT, () => console.log(`Сервер запущен на порту ${PORT}`));
+app.get('/api/health', (req, res) => {
+    try {
+        const servicesCount = db.prepare('SELECT COUNT(*) AS cnt FROM services').get().cnt;
+        const bookingsCount = db.prepare('SELECT COUNT(*) AS cnt FROM bookings').get().cnt;
+        res.json({
+            status: 'ok',
+            uptime: Math.floor(process.uptime()),
+            db_stats: {
+                services: servicesCount,
+                bookings: bookingsCount,
+                total: servicesCount + bookingsCount
+            },
+            node_version: process.version,
+            server_time: new Date().toISOString(),
+            _mric_deploy: 'student-Мурашко Артём Александрович-' + new Date().toISOString().slice(0, 10)
+        });
+    } catch (error) {
+        res.status(500).json({
+            status: 'error',
+            message: error.message
+        });
+    }
+});
