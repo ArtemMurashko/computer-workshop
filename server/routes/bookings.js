@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../database');
-const { notifyMaster } = require('../bot');
+const { notifyMaster, notifyClientStatus  } = require('../bot');
 router.post('/', (req, res) => {
     const client_name = req.body.client_name || req.body.name;
     const client_phone = req.body.client_phone || req.body.phone;
@@ -80,6 +80,10 @@ router.patch('/:id/status', (req, res) => {
 });
 router.put('/:id', (req, res) => {
     const existing = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+    const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+    if (updatedBooking) {
+        notifyClientStatus(updatedBooking);
+    }
     if (!existing) {
         return res.status(404).json({error: 'Запись не найдена'});
     }

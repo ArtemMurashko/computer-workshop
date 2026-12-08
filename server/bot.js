@@ -6,6 +6,7 @@ const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 const userState = {};
 const MASTER_CHAT_ID = process.env.MASTER_CHAT_ID;
 const INACTIVITY_TIMEOUT = 5 * 60 * 1000;
+const cron = require('node-cron');
 function resetInactivityTimer(chatId) {
     if (!userState[chatId]) return;
     if (userState[chatId].timer) clearTimeout(userState[chatId].timer);
@@ -223,16 +224,15 @@ async function notifyMaster(booking) {
     const service = db.prepare('SELECT * FROM services WHERE id = ?').get(booking.service_id);
     const serviceName = service ? service.name : 'Услуга не указана';
     const text = [
-        `🔔 *Новая заявка #${booking.id}!*`,
+        `*Новая заявка #${booking.id}!*`,
         '',
-        `🛠 *Услуга:* ${serviceName}`,
-        `👤 *Клиент:* ${booking.client_name}`,
-        `📞 *Телефон:* ${booking.client_phone}`,
-        `📅 *Дата:* ${booking.booking_date || '—'}`,
-        `🕒 *Время:* ${booking.booking_time || '—'}`,
-        booking.problem_description ? `💬 *Описание:* ${booking.problem_description}` : ''
+        `*Услуга:* ${serviceName}`,
+        `*Клиент:* ${booking.client_name}`,
+        `*Телефон:* ${booking.client_phone}`,
+        `*Дата:* ${booking.booking_date || '—'}`,
+        `*Время:* ${booking.booking_time || '—'}`,
+        booking.problem_description ? `*Описание:* ${booking.problem_description}` : ''
     ].filter(Boolean).join('\n');
-
     try {
         await bot.sendMessage(MASTER_CHAT_ID, text, {
             parse_mode: 'Markdown',
@@ -247,6 +247,24 @@ async function notifyMaster(booking) {
         console.error('Ошибка отправки уведомления мастеру:', error);
     }
 }
+async function notifyClientStatus(booking) {
+    if (!booking || !booking.telegram_id) return;
+    const service = db.prepare('SELECT * FROM services WHERE id = ?').get(booking.service_id);
+    const serviceName = service ? service.name : 'Услуга';
+    let text = '';
+    if (booking.status === 'confirmed') {
+        text = `Ваша запись подтверждена! 📅 Ждём вас ${booking.booking_date || ''} в ${booking.booking_time || ''} (${serviceName}).`;
+    } else if (booking.status === 'cancelled') {
+        text = 'К сожалению, запись отклонена. Выберите другое время';
+    } else {
+        return;
+    }
+    try {
+        await bot.sendMessage(booking.telegram_id, text);
+    } catch (error) {
+        console.error('Ошибка отправки уведомления клиенту:', error);
+    }
+}
 bot.on('callback_query', async (query) => {
     const chatId = query.message.chat.id;
     if (query.data === 'services') {
@@ -257,7 +275,7 @@ bot.on('callback_query', async (query) => {
         await bot.sendMessage(chatId, `📋 *Наши услуги:*\n\n${text}`, { parse_mode: 'Markdown' });
     }
     if (query.data === 'contacts') {
-        await bot.sendMessage(chatId, '📍 Адрес: г. Могилёв, ул. Первомайская, 10\n📞 Телефон: +375 (29) 123-45-67\n🕒 Время работы: 09:00 – 19:00');
+        await bot.sendMessage(chatId, 'Адрес: г. Могилёв, ул. Первомайская, 10\nТелефон: +375 (29) 123-45-67\nВремя работы: 10:00 – 18:00');
     }
     if (query.data === 'book') {
         userState[chatId] = { telegram_id: String(query.from.id) };
@@ -288,13 +306,13 @@ bot.on('callback_query', async (query) => {
             const state = userState[chatId];
             const service = db.prepare('SELECT * FROM services WHERE id = ?').get(state.service_id);
             const summaryText = [
-                '📋 *Проверьте данные вашей записи:*',
+                '*Проверьте данные вашей записи:*',
                 '',
-                `🛠 *Услуга:* ${service ? service.name : 'Услуга не указана'}`,
-                `👤 *Имя:* ${state.client_name}`,
-                `📞 *Телефон:* ${state.client_phone}`,
-                `📅 *Дата:* ${state.booking_date}`,
-                `🕒 *Время:* ${state.booking_time}`,
+                `*Услуга:* ${service ? service.name : 'Услуга не указана'}`,
+                `*Имя:* ${state.client_name}`,
+                `*Телефон:* ${state.client_phone}`,
+                `*Дата:* ${state.booking_date}`,
+                `*Время:* ${state.booking_time}`,
                 '',
                 'Всё верно?'
             ].join('\n');
@@ -342,11 +360,11 @@ bot.on('callback_query', async (query) => {
                 const finalMessage = [
                     '✅ *Вы записаны!*',
                     '',
-                    `🛠 *Услуга:* ${service ? service.name : 'Услуга не указана'}`,
-                    `👤 *Имя:* ${bookingData.client_name}`,
-                    `📞 *Телефон:* ${bookingData.client_phone}`,
-                    `📅 *Дата:* ${bookingData.booking_date}`,
-                    `🕒 *Время:* ${bookingData.booking_time}`,
+                    `*Услуга:* ${service ? service.name : 'Услуга не указана'}`,
+                    `*Имя:* ${bookingData.client_name}`,
+                    `*Телефон:* ${bookingData.client_phone}`,
+                    `*Дата:* ${bookingData.booking_date}`,
+                    `*Время:* ${bookingData.booking_time}`,
                     '',
                     'Посмотреть все ваши заявки можно командой /my\\_bookings 🔧'
                 ].join('\n');
@@ -365,13 +383,140 @@ bot.on('callback_query', async (query) => {
     if (query.data.startsWith('master_confirm_')) {
         const bookingId = Number(query.data.replace('master_confirm_', ''));
         db.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?").run(bookingId);
+        const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+        await notifyClientStatus(updatedBooking);
         await bot.sendMessage(chatId, `✅ Заявка #${bookingId} переведена в статус *confirmed*!`, { parse_mode: 'Markdown' });
     }
     if (query.data.startsWith('master_cancel_')) {
         const bookingId = Number(query.data.replace('master_cancel_', ''));
         db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
+        const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+        await notifyClientStatus(updatedBooking);
         await bot.sendMessage(chatId, `❌ Заявка #${bookingId} отклонена (*cancelled*).`, { parse_mode: 'Markdown' });
+    }
+    if (query.data.startsWith('rate_')) {
+        const [, bookingIdStr, ratingStr] = query.data.split('_');
+        const bookingId = Number(bookingIdStr);
+        const rating = Number(ratingStr);
+        db.prepare('UPDATE bookings SET rating = ? WHERE id = ?').run(rating, bookingId);
+        await bot.sendMessage(chatId, `Спасибо за вашу оценку (${'⭐'.repeat(rating)})! Нам важно ваше мнение 🔧`);
     }
     await bot.answerCallbackQuery(query.id);
 });
-module.exports = { bot, notifyMaster };
+cron.schedule('*/30 * * * *', async () => {
+    try {
+        const nowMinsk = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Minsk' }));
+        const targetTime = new Date(nowMinsk.getTime() + 2 * 60 * 60 * 1000);
+        const yyyy = targetTime.getFullYear();
+        const mm = String(targetTime.getMonth() + 1).padStart(2, '0');
+        const dd = String(targetTime.getDate()).padStart(2, '0');
+        const targetDate = `${yyyy}-${mm}-${dd}`;
+        const hhPadded = String(targetTime.getHours()).padStart(2, '0');
+        const hhRaw = String(targetTime.getHours());
+        const min = targetTime.getMinutes() < 30 ? '00' : '30';
+        const timePadded = `${hhPadded}:${min}`;
+        const timeRaw = `${hhRaw}:${min}`;
+        const bookingsToRemind = db.prepare(`
+            SELECT b.*, s.name AS service_name
+            FROM bookings b
+            LEFT JOIN services s ON b.service_id = s.id
+            WHERE b.booking_date = ?
+              AND (b.booking_time = ? OR b.booking_time = ?)
+              AND b.status = 'confirmed'
+              AND (b.reminded = 0 OR b.reminded IS NULL)
+        `).all(targetDate, timePadded, timeRaw);
+        const markReminded = db.prepare('UPDATE bookings SET reminded = 1 WHERE id = ?');
+        for (const booking of bookingsToRemind) {
+            if (booking.telegram_id) {
+                const text = [
+                    '*Напоминание о записи!*',
+                    '',
+                    `Через 2 часа (${booking.booking_time}) ждём вас на услугу: *${booking.service_name || 'Ремонт техники'}*.`,
+                    'Адрес: г. Могилёв, ул. Первомайская, 10'
+                ].join('\n');
+
+                await bot.sendMessage(booking.telegram_id, text, { parse_mode: 'Markdown' });
+            }
+            markReminded.run(booking.id);
+        }
+    } catch (error) {
+        console.error('Ошибка в cron-задаче напоминания за 2 часа:', error);
+    }
+});
+cron.schedule('0 * * * *', async () => {
+    try {
+        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const completedBookings = db.prepare(`
+            SELECT * FROM bookings
+            WHERE status = 'done'
+              AND rating IS NULL
+              AND (review_requested = 0 OR review_requested IS NULL)
+              AND (booking_date >= ? OR created_at >= datetime('now', '-24 hours'))
+        `).all(yesterday);
+        const markRequested = db.prepare('UPDATE bookings SET review_requested = 1 WHERE id = ?');
+        for (const booking of completedBookings) {
+            if (booking.telegram_id) {
+                await bot.sendMessage(booking.telegram_id, 'Как прошёл ремонт? Оцените от 1 до 5', {
+                    reply_markup: {
+                        inline_keyboard: [[
+                            { text: '⭐ 1', callback_data: `rate_${booking.id}_1` },
+                            { text: '⭐ 2', callback_data: `rate_${booking.id}_2` },
+                            { text: '⭐ 3', callback_data: `rate_${booking.id}_3` },
+                            { text: '⭐ 4', callback_data: `rate_${booking.id}_4` },
+                            { text: '⭐ 5', callback_data: `rate_${booking.id}_5` }
+                        ]]
+                    }
+                });
+            }
+            markRequested.run(booking.id);
+        }
+    } catch (error) {
+        console.error('Ошибка в cron-задаче запроса отзыва:', error);
+    }
+});
+cron.schedule('0 8 * * *', async () => {
+    if (!MASTER_CHAT_ID) return;
+    try {
+        const nowMinsk = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Minsk' }));
+        const yyyy = nowMinsk.getFullYear();
+        const mm = String(nowMinsk.getMonth() + 1).padStart(2, '0');
+        const dd = String(nowMinsk.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+        const displayDate = `${dd}.${mm}.${yyyy}`;
+        const todayBookings = db.prepare(`
+            SELECT b.*, s.price
+            FROM bookings b
+            LEFT JOIN services s ON b.service_id = s.id
+            WHERE b.booking_date = ? AND b.status != 'cancelled'
+            ORDER BY b.booking_time ASC
+        `).all(todayStr);
+        const count = todayBookings.length;
+        const firstTime = count > 0 && todayBookings[0].booking_time ? todayBookings[0].booking_time : '—';
+        const expectedIncome = todayBookings.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
+        const weekAgo = new Date(nowMinsk.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const weekAgoStr = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, '0')}-${String(weekAgo.getDate()).padStart(2, '0')}`;
+        const ratingRow = db.prepare(`
+            SELECT AVG(rating) AS avg_rating
+            FROM bookings
+            WHERE rating IS NOT NULL
+              AND (booking_date >= ? OR created_at >= datetime('now', '-7 days'))
+        `).get(weekAgoStr);
+        const avgRating = ratingRow && ratingRow.avg_rating
+            ? Number(ratingRow.avg_rating).toFixed(1)
+            : 'нет оценок';
+        const summaryText = [
+            `📊 Сводка на ${displayDate}:`,
+            `📋 Записей на сегодня: ${count}`,
+            `⏰ Первая запись в ${firstTime}`,
+            `💰 Ожидаемый доход: ${expectedIncome} BYN`,
+            `⭐ Средняя оценка за неделю: ${avgRating}`,
+            '_v: mric-17'
+        ].join('\n');
+        await bot.sendMessage(MASTER_CHAT_ID, summaryText);
+    } catch (error) {
+        console.error('Ошибка отправки утренней сводки:', error);
+    }
+}, {
+    timezone: 'Europe/Minsk'
+})
+module.exports = { bot, notifyMaster, notifyClientStatus };
