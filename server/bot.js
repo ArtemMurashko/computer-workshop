@@ -173,6 +173,24 @@ bot.onText(/\/about/, (msg) => {
 bot.onText(/\/mric/, (msg) => {
     bot.sendMessage(msg.chat.id, 'MRIC Academy | Студент: Мурашко Артём Александрович | День: 11');
 });
+const MASTER_ID = process.env.MASTER_ID || process.env.MASTER_CHAT_ID;
+const WEBAPP_ADMIN_URL = process.env.WEBAPP_ADMIN_URL || 'https://onrender.com';
+bot.onText(/\/admin/, (msg) => {
+    if (String(msg.from.id) !== String(MASTER_ID)) {
+        return bot.sendMessage(msg.chat.id, 'Доступ запрещён');
+    }
+    bot.sendMessage(msg.chat.id, '🛠 *Панель управления мастера:*\nВыберите раздел или откройте приложение:', {
+        parse_mode: 'Markdown',
+        reply_markup: {
+            inline_keyboard: [
+                [{ text: 'Открыть админ Mini App', web_app: { url: WEBAPP_ADMIN_URL } }],
+                [{ text: 'Записи на сегодня', callback_data: 'admin_today' }],
+                [{ text: 'Все активные заявки', callback_data: 'admin_all' }],
+                [{ text: 'Статистика и доход', callback_data: 'admin_stats' }]
+            ]
+        }
+    });
+});
 const stickerReplies = [
     'Классный стикер! Но давайте лучше займёмся записью 😄',
     'Если вас что-то интересует, дайте знать! 🔧',
@@ -253,7 +271,11 @@ async function notifyClientStatus(booking) {
     const serviceName = service ? service.name : 'Услуга';
     let text = '';
     if (booking.status === 'confirmed') {
-        text = `Ваша запись подтверждена! 📅 Ждём вас ${booking.booking_date || ''} в ${booking.booking_time || ''} (${serviceName}).`;
+        text = `Ваша запись подтверждена! Ждём вас ${booking.booking_date || ''} в ${booking.booking_time || ''} (${serviceName}).`;
+    } else if (booking.status === 'in_progress') {
+        text = `Мастер взял вашу технику в работу (${serviceName}).`;
+    } else if (booking.status === 'done') {
+        text = `Заказ выполнен (${serviceName})! Можете забирать технику.`;
     } else if (booking.status === 'cancelled') {
         text = 'К сожалению, запись отклонена. Выберите другое время';
     } else {
