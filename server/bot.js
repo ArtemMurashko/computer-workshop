@@ -174,7 +174,7 @@ bot.onText(/\/mric/, (msg) => {
     bot.sendMessage(msg.chat.id, 'MRIC Academy | Студент: Мурашко Артём Александрович | День: 11');
 });
 const MASTER_ID = process.env.MASTER_ID || process.env.MASTER_CHAT_ID;
-const WEBAPP_ADMIN_URL = process.env.WEBAPP_ADMIN_URL || 'https://onrender.com';
+const WEBAPP_ADMIN_URL = process.env.WEBAPP_ADMIN_URL || 'https://onrender.com/webapp/admin.html';
 bot.onText(/\/admin/, (msg) => {
     if (String(msg.from.id) !== String(MASTER_ID)) {
         return bot.sendMessage(msg.chat.id, 'Доступ запрещён');
