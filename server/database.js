@@ -80,4 +80,25 @@ if (count === 0) {
         0
     );
 }
+db.exec(`
+    CREATE TABLE IF NOT EXISTS schedule (
+        day_of_week INTEGER PRIMARY KEY, -- 0 (Вс) .. 6 (Сб)
+        is_working INTEGER DEFAULT 1,
+        start_time TEXT DEFAULT '10:00',
+        end_time TEXT DEFAULT '18:00'
+    );
+    CREATE TABLE IF NOT EXISTS blocked_slots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slot_date TEXT NOT NULL,
+        slot_time TEXT NOT NULL,
+        UNIQUE(slot_date, slot_time)
+    );
+`);
+const schedCount = db.prepare('SELECT COUNT(*) AS cnt FROM schedule').get().cnt;
+if (schedCount === 0) {
+    const insSched = db.prepare('INSERT INTO schedule (day_of_week, is_working, start_time, end_time) VALUES (?, ?, ?, ?)');
+    for (let d = 0; d <= 6; d++) {
+        insSched.run(d, d === 0 ? 0 : 1, '10:00', '18:00');
+    }
+}
 module.exports = db;
