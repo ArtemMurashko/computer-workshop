@@ -36,7 +36,9 @@
     <div id="services-section" class="tab-section">
         <div class="section-title">Наши услуги</div>
         <div id="services-list">
-            <p class="hint">Загрузка услуг...</p>
+            <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
+            <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
+            <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
         </div>
         <button type="button" class="btn btn-secondary back-home-btn" style="margin-top: 8px;">◀️ На главный
             экран</button>
@@ -93,12 +95,10 @@
         <button type="button" class="btn btn-secondary" id="back-to-datetime-btn">◀️ Изменить дату и время</button>
     </div>
     <div id="bookings-section" class="tab-section">
-        <div class="card">
-            <div class="section-title">Мои записи</div>
-            <p class="hint">Раздел в разработке...</p>
-            <button type="button" class="btn btn-secondary back-home-btn">◀️ На главный экран</button>
-        </div>
-    </div>
+        <div class="section-title">Мои записи</div>
+        <div id="my-bookings-list"></div>
+        <button type="button" class="btn btn-secondary back-home-btn">◀️ На главный экран</button>
+    </div>    
     <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
@@ -144,7 +144,7 @@
                 }
                 listEl.innerHTML = services.map((s, index) => `
                     <div class="service-card" 
-                        style="animation-delay: ${index * 70}ms;"
+                        style="--i ${index * 70}ms;"
                         data-id="${s.id}" 
                         data-name="${s.name}" 
                         data-price="${s.price}"
@@ -224,7 +224,13 @@
                 if (tg.HapticFeedback) {
                     tg.HapticFeedback.notificationOccurred('error');
                 }
-                listEl.innerHTML = '<p class="hint" style="color: #d63031;">❌ Не удалось загрузить услуги с сервера.</p>';
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">😟</div>
+                        <div class="empty-state-text">Не удалось загрузить данные</div>
+                        <button type="button" class="btn" onclick="loadWebAppServices()">🔄 Попробовать снова</button>
+                    </div>
+                `;
             }
         }
         loadWebAppServices();
@@ -388,7 +394,12 @@
                     if (tg.HapticFeedback) {
                         tg.HapticFeedback.notificationOccurred('error');
                     }
-                    alert('Не удалось сохранить запись. Попробуйте ещё раз.');
+                    const errMsg = 'Не удалось сохранить запись. Проверьте интернет и попробуйте ещё раз.';
+                    if (tg.initData && tg.showAlert) {
+                        tg.showAlert(errMsg);
+                    } else {
+                        alert(errMsg);
+                    }
                 } finally {
                     tg.MainButton.hideProgress();
                 }
@@ -461,6 +472,16 @@
                 addressInput.focus();
             }
         });
+        async function loadMyBookings() {
+            const box = document.getElementById('my-bookings-list');
+            const all = await (await fetch('/api/bookings')).json();
+            const mine = user ? all.filter(x => String(x.telegram_id) === String(user.id)) : [];
+            if (!mine.length) {
+                box.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">У вас пока нет записей</div><button type="button" class="btn" onclick="showSection('services-section')">📝 Записаться</button></div>`;
+                return;
+            }
+            box.innerHTML = mine.map(x => `<div class="card"><strong>${x.booking_date} ${x.booking_time}</strong><div>${x.service_name || 'Услуга'} (${x.status})</div></div>`).join('');
+        }
     </script>
 </body>
 </html>

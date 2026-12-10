@@ -174,12 +174,15 @@
         </div>
         <div id="bookings-view">
             <div class="tabs">
+                <input type="search" id="admin-search" placeholder="🔍 Поиск по имени, телефону или услуге..." style="margin-bottom: 12px;">
                 <button type="button" class="tab-btn active" data-tab="today">Сегодня</button>
                 <button type="button" class="tab-btn" data-tab="tomorrow">Завтра</button>
                 <button type="button" class="tab-btn" data-tab="week">Неделя</button>
             </div>
             <div id="admin-bookings-list">
-                <p class="hint">Загрузка записей...</p>
+                <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
             </div>
         </div>
         <div id="schedule-view" style="display: none;">
@@ -305,7 +308,11 @@
                 } catch (err) {
                     console.error('Ошибка смены статуса:', err);
                     if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-                    alert('Не удалось обновить статус заявки');
+                    if (tg.initData && tg.showAlert) {
+                        tg.showAlert('Не удалось обновить статус заявки');
+                    } else {
+                        alert('Не удалось обновить статус заявки');
+                    }
                 }
             });
         });
@@ -328,9 +335,13 @@
                 });
                 renderTab(currentTab);
             } catch (error) {
-                console.error('Ошибка загрузки данных:', error);
-                document.getElementById('admin-bookings-list').innerHTML =
-                    '<p class="hint" style="color: #d63031;">Не удалось загрузить записи.</p>';
+                document.getElementById('admin-bookings-list').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">😟</div>
+                        <div class="empty-state-text">Не удалось загрузить данные</div>
+                        <button type="button" class="btn" onclick="initAdmin()">🔄 Попробовать снова</button>
+                    </div>
+                `;
             }
         }
         function renderTab(tab) {
@@ -349,17 +360,21 @@
                 const dateCmp = (a.booking_date || '').localeCompare(b.booking_date || '');
                 return dateCmp !== 0 ? dateCmp : (a.booking_time || '').localeCompare(b.booking_time || '');
             });
-            if (filtered.length === 0) {
-                listEl.innerHTML = '<div class="card"><p class="hint" style="margin: 0;">На выбранный период записей нет</p></div>';
+            const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+            const searched = q ? filtered.filter(x => `${x.client_name} ${x.client_phone} ${servicesMap[x.service_id] || ''}`.toLowerCase().includes(q)) : filtered;
+            if (!searched.length) {
+                listEl.innerHTML = q
+                    ? '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-text">Ничего не найдено. Попробуйте другой запрос</div></div>'
+                    : '<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">На выбранный период записей нет</div></div>';
                 return;
             }
-            listEl.innerHTML = filtered.map(b => {
+            listEl.innerHTML = searched.map((b, index) => {
                 const serviceName = b.service_name || servicesMap[b.service_id] || 'Услуга не указана';
                 const statusClass = `status-${b.status || 'new'}`;
                 const statusText = statusLabels[b.status] || b.status || 'Новая';
                 const datePrefix = tab === 'week' ? `${b.booking_date} · ` : '';
                 return `
-                    <div class="booking-item" data-id="${b.id}">
+                    <div class="booking-item" style="--i: ${index};" data-id="${b.id}">
                         <div class="booking-header">
                             <span>${datePrefix}${b.booking_time || '—'} — ${b.client_name}</span>
                             <span class="status-badge ${statusClass}">${statusText}</span>
@@ -393,6 +408,7 @@
                 card.addEventListener('mouseleave', cancelPress);
             });
         }
+        document.getElementById('admin-search').addEventListener('input', () => renderTab(currentTab));
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));

@@ -40,12 +40,18 @@ function getNext7DaysButtons() {
     buttons.push([{ text: '◀️ Назад', callback_data: 'back_to_phone' }]);
     return buttons;
 }
-function getTimeButtons() {
-    const timeSlots = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00',];
+function getTimeButtons(selectedDate) {
+    const allSlots = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+    const bookedRows = db.prepare(`
+        SELECT booking_time FROM bookings 
+        WHERE booking_date = ? AND status != 'cancelled'
+    `).all(selectedDate);
+    const bookedTimes = bookedRows.map(r => r.booking_time);
+    const availableSlots = allSlots.filter(time => !bookedTimes.includes(time));
     const timeKeyboard = [];
-    for (let i = 0; i < timeSlots.length; i += 3) {
+    for (let i = 0; i < availableSlots.length; i += 3) {
         timeKeyboard.push(
-            timeSlots.slice(i, i + 3).map(time => ({
+            availableSlots.slice(i, i + 3).map(time => ({
                 text: `🕒 ${time}`,
                 callback_data: `select_time_${time}`
             }))
@@ -114,11 +120,21 @@ async function askDateStep(chatId) {
     });
 }
 async function askTimeStep(chatId) {
+    const selectedDate = userState[chatId].booking_date;
+    const buttons = getTimeButtons(selectedDate);
+    if (buttons.length === 1) {
+        await bot.sendMessage(chatId, `На *${selectedDate}* все слоты уже заняты. Выберите другую дату:`, {
+            parse_mode: 'Markdown',
+            reply_markup: { inline_keyboard: getNext7DaysButtons() }
+        });
+        userState[chatId].step = 'waiting_date';
+        return;
+    }
     userState[chatId].step = 'waiting_time';
     resetInactivityTimer(chatId);
-    await bot.sendMessage(chatId, `📅 Выбрана дата: *${userState[chatId].booking_date}*\n\n🕒 Теперь выберите удобное время:`, {
+    await bot.sendMessage(chatId, `📅 Выбрана дата: *${selectedDate}*\n\n🕒 Теперь выберите удобное время:`, {
         parse_mode: 'Markdown',
-        reply_markup: { inline_keyboard: getTimeButtons() }
+        reply_markup: { inline_keyboard: buttons }
     });
 }
 bot.onText(/\/start/, (msg) => sendMainMenu(msg.chat.id));
@@ -207,7 +223,7 @@ bot.on('message', async (msg) => {
     const chatId = msg.chat.id;
     if (!msg.text || msg.text.startsWith('/')) return;
     if (msg.text === '◀️ Назад' && userState[chatId] && userState[chatId].step === 'waiting_phone') {
-        await bot.sendMessage(chatId, 'Возвращаемся назад...', { reply_markup: { remove_keyboard: true } });
+        await bot.sendMessage(chatId, 'Возвращаемся к вводу имени...', { reply_markup: { remove_keyboard: true } });
         await askNameStep(chatId);
         return;
     }
@@ -216,7 +232,24 @@ bot.on('message', async (msg) => {
         await askPhoneStep(chatId);
         return;
     }
-    if (msg.text.toLowerCase().includes('ремонт')) {
+    if (userState[chatId] && userState[chatId].step === 'waiting_phone') {
+        const phoneRegex = /^(\+375|80)\s?\(?\d{2}\)?\s?\d{3}[-\s]?\d{2}[-\s]?\d{2}$/;
+        const rawPhone = msg.text.trim();
+        if (!phoneRegex.test(rawPhone)) {
+            resetInactivityTimer(chatId);
+            await bot.sendMessage(chatId, 'Пожалуйста, введите корректный номер телефона (например, `+375291234567`) или нажмите кнопку ниже', {
+                parse_mode: 'Markdown'
+            });
+            return;
+        }
+        userState[chatId].client_phone = rawPhone;
+        await bot.sendMessage(chatId, `✅ Номер ${rawPhone} сохранён!`, {
+            reply_markup: { remove_keyboard: true }
+        });
+        await askDateStep(chatId);
+        return;
+    }
+    if (!userState[chatId] && msg.text.toLowerCase().includes('ремонт')) {
         bot.sendMessage(chatId, '🔧 Нужен ремонт техники? Вы можете записаться прямо сейчас!', {
             reply_markup: {
                 inline_keyboard: [
@@ -370,6 +403,15 @@ bot.on('callback_query', async (query) => {
                     telegram_id: state.telegram_id || String(query.from.id),
                     _bot_version: 'mric-v12'
                 };
+                const alreadyBooked = db.prepare(`
+                    SELECT id FROM bookings 
+                    WHERE booking_date = ? AND booking_time = ? AND status != 'cancelled'
+                `).get(state.booking_date, state.booking_time);
+                if (alreadyBooked) {
+                    await bot.sendMessage(chatId, '⚠️ Упс! Пока вы оформляли заявку, это время уже заняли. Пожалуйста, выберите другое время:');
+                    await askTimeStep(chatId);
+                    return;
+                }                
                 const info = db.prepare(`
                     INSERT INTO bookings (client_name, client_phone, service_id, booking_date, booking_time, problem_description, status, telegram_id, _bot_version)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -402,19 +444,24 @@ bot.on('callback_query', async (query) => {
         clearUserState(chatId);
         await bot.sendMessage(chatId, '❌ Запись отменена. Если захотите записаться снова — нажмите /start');
     }
-    if (query.data.startsWith('master_confirm_')) {
-        const bookingId = Number(query.data.replace('master_confirm_', ''));
-        db.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?").run(bookingId);
-        const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
-        await notifyClientStatus(updatedBooking);
-        await bot.sendMessage(chatId, `✅ Заявка #${bookingId} переведена в статус *confirmed*!`, { parse_mode: 'Markdown' });
-    }
-    if (query.data.startsWith('master_cancel_')) {
-        const bookingId = Number(query.data.replace('master_cancel_', ''));
-        db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
-        const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
-        await notifyClientStatus(updatedBooking);
-        await bot.sendMessage(chatId, `❌ Заявка #${bookingId} отклонена (*cancelled*).`, { parse_mode: 'Markdown' });
+    if (query.data.startsWith('master_confirm_') || query.data.startsWith('master_cancel_')) {
+        if (String(query.from.id) !== String(MASTER_ID)) {
+            await bot.answerCallbackQuery(query.id, { text: 'Доступ запрещён', show_alert: true });
+            return;
+        }
+        if (query.data.startsWith('master_confirm_')) {
+            const bookingId = Number(query.data.replace('master_confirm_', ''));
+            db.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?").run(bookingId);
+            const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+            await notifyClientStatus(updatedBooking);
+            await bot.sendMessage(chatId, `✅ Заявка #${bookingId} переведена в статус *confirmed*!`, { parse_mode: 'Markdown' });
+        } else {
+            const bookingId = Number(query.data.replace('master_cancel_', ''));
+            db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
+            const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId);
+            await notifyClientStatus(updatedBooking);
+            await bot.sendMessage(chatId, `❌ Заявка #${bookingId} отклонена (*cancelled*).`, { parse_mode: 'Markdown' });
+        }
     }
     if (query.data.startsWith('rate_')) {
         const [, bookingIdStr, ratingStr] = query.data.split('_');
@@ -422,6 +469,61 @@ bot.on('callback_query', async (query) => {
         const rating = Number(ratingStr);
         db.prepare('UPDATE bookings SET rating = ? WHERE id = ?').run(rating, bookingId);
         await bot.sendMessage(chatId, `Спасибо за вашу оценку (${'⭐'.repeat(rating)})! Нам важно ваше мнение 🔧`);
+    }
+    if (query.data === 'admin_today' || query.data === 'admin_all' || query.data === 'admin_stats') {
+        if (String(query.from.id) !== String(MASTER_ID)) {
+            await bot.answerCallbackQuery(query.id, { text: 'Доступ запрещён', show_alert: true });
+            return;
+        }
+        if (query.data === 'admin_today') {
+            const nowMinsk = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Minsk' }));
+            const todayStr = `${nowMinsk.getFullYear()}-${String(nowMinsk.getMonth() + 1).padStart(2, '0')}-${String(nowMinsk.getDate()).padStart(2, '0')}`;
+            const rows = db.prepare(`
+                    SELECT b.*, s.name AS service_name 
+                    FROM bookings b 
+                    LEFT JOIN services s ON b.service_id = s.id 
+                    WHERE b.booking_date = ? AND b.status != 'cancelled'
+                    ORDER BY b.booking_time ASC
+                `).all(todayStr);
+            const text = rows.length
+                ? rows.map(b => `*${b.booking_time}* — ${b.client_name} (${b.client_phone})\n🛠 ${b.service_name || 'Услуга'} [${b.status}]`).join('\n\n')
+                : 'На сегодня записей нет.';
+
+            await bot.sendMessage(chatId, `📅 *Записи на сегодня (${todayStr}):*\n\n${text}`, { parse_mode: 'Markdown' });
+        }
+        if (query.data === 'admin_all') {
+            const rows = db.prepare(`
+                    SELECT b.*, s.name AS service_name 
+                    FROM bookings b 
+                    LEFT JOIN services s ON b.service_id = s.id 
+                    WHERE b.status IN ('new', 'confirmed', 'in_progress')
+                    ORDER BY b.booking_date ASC, b.booking_time ASC
+                `).all();
+            const text = rows.length
+                ? rows.map(b => `*#${b.id}* | ${b.booking_date} в ${b.booking_time}\n👤 ${b.client_name} (${b.client_phone})\n🛠 ${b.service_name || 'Услуга'} — _${b.status}_`).join('\n\n')
+                : 'Активных заявок сейчас нет.';
+
+            await bot.sendMessage(chatId, `📋 *Все активные заявки:*\n\n${text}`, { parse_mode: 'Markdown' });
+        }
+        if (query.data === 'admin_stats') {
+            const totalDone = db.prepare("SELECT COUNT(*) AS cnt FROM bookings WHERE status = 'done'").get().cnt;
+            const totalIncome = db.prepare(`
+                    SELECT SUM(s.price) AS sum 
+                    FROM bookings b 
+                    JOIN services s ON b.service_id = s.id 
+                    WHERE b.status = 'done'
+                `).get().sum || 0;
+            const avgRatingRow = db.prepare("SELECT AVG(rating) AS avg FROM bookings WHERE rating IS NOT NULL").get();
+            const avgRating = avgRatingRow && avgRatingRow.avg ? Number(avgRatingRow.avg).toFixed(1) : 'нет оценок';
+            const statsText = [
+                '📊 *Общая статистика мастерской:*',
+                '',
+                `✅ Выполнено заказов: *${totalDone}*`,
+                `💰 Общий доход (по выполненным): *${totalIncome} BYN*`,
+                `⭐ Средний рейтинг: *${avgRating}*`
+            ].join('\n');
+            await bot.sendMessage(chatId, statsText, { parse_mode: 'Markdown' });
+        }
     }
     await bot.answerCallbackQuery(query.id);
 });

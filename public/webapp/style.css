@@ -348,3 +348,68 @@ input, select, textarea {
 .tab-section.slide-right {
     animation: slideRightIn 0.28s ease forwards;
 }
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+.skeleton-card {
+    background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.skeleton-line {
+    border-radius: 8px;
+    background: linear-gradient(90deg, #eee, #ddd, #eee);
+    background-size: 200%;
+    animation: shimmer 1.5s infinite;
+}
+.skeleton-title {
+    height: 20px;
+    width: 65%;
+}
+.skeleton-meta {
+    height: 15px;
+    width: 40%;
+}
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.service-card,
+.booking-item {
+    opacity: 0;
+    animation: slideUp 0.3s ease forwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+.empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+    border-radius: 16px;
+    margin-bottom: 12px;
+}
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 12px;
+    line-height: 1;
+}
+.empty-state-text {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--tg-theme-hint-color, #707579);
+    margin-bottom: 16px;
+}
