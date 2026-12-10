@@ -31,6 +31,8 @@ try { db.exec("ALTER TABLE services ADD COLUMN popular INTEGER DEFAULT 0"); } ca
 try { db.exec("ALTER TABLE bookings ADD COLUMN telegram_id TEXT"); } catch (e) {}
 try { db.exec("ALTER TABLE bookings ADD COLUMN _bot_version TEXT"); } catch (e) {}
 try { db.exec("ALTER TABLE bookings ADD COLUMN reminded INTEGER DEFAULT 0"); } catch (e) {}
+try { db.exec("ALTER TABLE bookings ADD COLUMN rating INTEGER"); } catch (e) {}
+try { db.exec("ALTER TABLE bookings ADD COLUMN review_requested INTEGER DEFAULT 0"); } catch (e) {}
 const count = db.prepare('SELECT COUNT(*) AS cnt FROM services').get().cnt;
 if (count === 0) {
     const insertService = db.prepare(`
