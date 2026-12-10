@@ -112,7 +112,6 @@
             padding: 14px;
             text-align: center;
         }
-
         .stat-box-value {
             font-size: 1.35rem;
             font-weight: 700;
@@ -160,201 +159,203 @@
     </style>
 </head>
 <body>
-    <body>
-        <div id="admin-content" data-mric-admin="Мурашко Артём Александрович" style="display: none;">
-            <h1>Панель мастера</h1>
-            <p class="subtitle">Расписание и заявки клиентов</p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px;">
-                    <button type="button" class="btn" id="nav-bookings-view" style="padding: 10px 4px; font-size: 0.88rem;">Заявки</button>
-                    <button type="button" class="btn btn-secondary" id="nav-schedule-view" style="padding: 10px 4px; font-size: 0.88rem;">График</button>
-                    <button type="button" class="btn btn-secondary" id="nav-stats-view" style="padding: 10px 4px; font-size: 0.88rem;">Статистика</button>
-                </div>                
-            </div>
-            <div id="bookings-view">
-                <div class="tabs">
-                    <button type="button" class="tab-btn active" data-tab="today">Сегодня</button>
-                    <button type="button" class="tab-btn" data-tab="tomorrow">Завтра</button>
-                    <button type="button" class="tab-btn" data-tab="week">Неделя</button>
-                </div>
-                <div id="admin-bookings-list">
-                    <p class="hint">Загрузка записей...</p>
-                </div>
-            </div>
-            <div id="schedule-view" style="display: none;">
-                <div class="section-title">График по дням недели</div>
-                <div id="week-schedule-list"></div>
-                <div class="card" style="margin-top: 16px;">
-                    <div class="section-title" style="margin-top: 0;">Заблокировать слот</div>
-                    <label class="confirm-label">Дата:</label>
-                    <input type="date" id="block-slot-date">
-                    <label class="confirm-label">Час:</label>
-                    <select id="block-slot-time">
-                        <option value="10:00">10:00</option>
-                        <option value="11:00">11:00</option>
-                        <option value="12:00">12:00</option>
-                        <option value="13:00">13:00</option>
-                        <option value="14:00">14:00</option>
-                        <option value="15:00">15:00</option>
-                        <option value="16:00">16:00</option>
-                        <option value="17:00">17:00</option>
-                        <option value="18:00">18:00</option>
-                    </select>
-                    <button type="button" class="btn" id="btn-block-slot">Заблокировать слот</button>
-                    <div id="blocked-slots-list" style="margin-top: 12px;"></div>
-                </div>
-                <div id="stats-view" style="display: none;">
-                    <div class="stats-summary-grid">
-                        <div class="stat-box">
-                            <div id="stat-month-income" class="stat-box-value">0 BYN</div>
-                            <div class="stat-box-label">Доход за текущий месяц</div>
-                        </div>
-                        <div class="stat-box">
-                            <div id="stat-cancel-rate" class="stat-box-value">0%</div>
-                            <div class="stat-box-label">Процент отмен</div>
-                        </div>
-                    </div>
-                    <div class="card">
-                        <div class="section-title" style="margin-top: 0;">Записи за последние 7 дней</div>
-                        <div id="stats-bar-chart" class="bar-chart"></div>
-                    </div>
-                    <div class="card">
-                        <div class="section-title" style="margin-top: 0;">Топ-3 популярные услуги</div>
-                        <div id="stats-top-services"></div>
-                    </div>
-                </div>                
+    <div id="admin-content" data-mric-admin="Мурашко Артём Александрович" style="display: none;">
+        <h1>Панель мастера</h1>
+        <p class="subtitle">Расписание и заявки клиентов</p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px;">
+                <button type="button" class="btn" id="nav-bookings-view"
+                    style="padding: 10px 4px; font-size: 0.88rem;">Заявки</button>
+                <button type="button" class="btn btn-secondary" id="nav-schedule-view"
+                    style="padding: 10px 4px; font-size: 0.88rem;">График</button>
+                <button type="button" class="btn btn-secondary" id="nav-stats-view"
+                    style="padding: 10px 4px; font-size: 0.88rem;">Статистика</button>
             </div>
         </div>
-        <div id="denied-screen" class="access-denied" style="display: none;">
-            Доступ запрещён<br>
-            <span class="hint" style="display: block; margin-top: 8px;">Этот раздел доступен только мастеру.</span>
-        </div>
-        <div id="action-sheet-overlay" class="action-sheet-overlay">
-            <div class="action-sheet">
-                <div id="action-sheet-title" class="section-title" style="margin-top: 0;">Действия с заявкой</div>
-                <button type="button" class="btn" data-status="confirmed">Подтвердить</button>
-                <button type="button" class="btn" data-status="in_progress" style="background: #6f42c1;">Взять в
-                    работу</button>
-                <button type="button" class="btn" data-status="done" style="background: #198754;">Завершить</button>
-                <button type="button" class="btn" data-status="cancelled" style="background: #dc3545;">Отменить</button>
-                <button type="button" class="btn btn-secondary" id="close-action-sheet">Закрыть</button>
+        <div id="bookings-view">
+            <div class="tabs">
+                <button type="button" class="tab-btn active" data-tab="today">Сегодня</button>
+                <button type="button" class="tab-btn" data-tab="tomorrow">Завтра</button>
+                <button type="button" class="tab-btn" data-tab="week">Неделя</button>
+            </div>
+            <div id="admin-bookings-list">
+                <p class="hint">Загрузка записей...</p>
             </div>
         </div>
-        <script>
-            const tg = window.Telegram.WebApp;
-            tg.ready();
-            tg.expand();
-            const MASTER_ID = 5678620898;
-            const user = tg.initDataUnsafe?.user;
-            const isAllowed = user && Number(user.id) === Number(MASTER_ID);
-            let allBookings = [];
-            let servicesMap = {};
-            let currentTab = 'today';
-            let activeBookingId = null;
-            const statusLabels = {
-                new: 'Новая',
-                confirmed: 'Подтверждена',
-                in_progress: 'В работе',
-                done: 'Выполнена',
-                cancelled: 'Отменена'
-            };
-            function getDateOffsetStr(daysOffset) {
-                const d = new Date();
-                d.setDate(d.getDate() + daysOffset);
-                const yyyy = d.getFullYear();
-                const mm = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                return `${yyyy}-${mm}-${dd}`;
-            }
-            function openActionMenu(booking) {
-                if (!booking) return;
-                activeBookingId = booking.id;
-                if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-                document.getElementById('action-sheet-title').textContent =
-                    `Заявка #${booking.id}: ${booking.client_name} (${booking.booking_time || '—'})`;
-                document.getElementById('action-sheet-overlay').classList.add('open');
-            }
-            function closeActionMenu() {
-                activeBookingId = null;
-                document.getElementById('action-sheet-overlay').classList.remove('open');
-            }
-            document.getElementById('close-action-sheet').addEventListener('click', closeActionMenu);
-            document.getElementById('action-sheet-overlay').addEventListener('click', (e) => {
-                if (e.target.id === 'action-sheet-overlay') closeActionMenu();
-            });
-            document.querySelectorAll('#action-sheet-overlay [data-status]').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    if (!activeBookingId) return;
-                    const newStatus = btn.dataset.status;
-                    try {
-                        const res = await fetch(`/api/bookings/${activeBookingId}`, {
-                            method: 'PATCH',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-Telegram-Init-Data': tg.initData || ''
-                            },
-                            body: JSON.stringify({ status: newStatus })
-                        });
-                        if (!res.ok) throw new Error('Ошибка обновления статуса');
-                        const target = allBookings.find(b => b.id === activeBookingId);
-                        if (target) target.status = newStatus;
-                        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-                        closeActionMenu();
-                        renderTab(currentTab);
-                    } catch (err) {
-                        console.error('Ошибка смены статуса:', err);
-                        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-                        alert('Не удалось обновить статус заявки');
-                    }
-                });
-            });
-            async function initAdmin() {
-                if (!isAllowed) {
-                    document.getElementById('denied-screen').style.display = 'block';
-                    return;
-                }
-                document.getElementById('admin-content').style.display = 'block';
+        <div id="schedule-view" style="display: none;">
+            <div class="section-title">График по дням недели</div>
+            <div id="week-schedule-list"></div>
+            <div class="card" style="margin-top: 16px;">
+                <div class="section-title" style="margin-top: 0;">Заблокировать слот</div>
+                <label class="confirm-label">Дата:</label>
+                <input type="date" id="block-slot-date">
+                <label class="confirm-label">Час:</label>
+                <select id="block-slot-time">
+                    <option value="10:00">10:00</option>
+                    <option value="11:00">11:00</option>
+                    <option value="12:00">12:00</option>
+                    <option value="13:00">13:00</option>
+                    <option value="14:00">14:00</option>
+                    <option value="15:00">15:00</option>
+                    <option value="16:00">16:00</option>
+                    <option value="17:00">17:00</option>
+                    <option value="18:00">18:00</option>
+                </select>
+                <button type="button" class="btn" id="btn-block-slot">Заблокировать слот</button>
+                <div id="blocked-slots-list" style="margin-top: 12px;"></div>
+            </div>
+            <div id="stats-view" style="display: none;">
+                <div class="stats-summary-grid">
+                    <div class="stat-box">
+                        <div id="stat-month-income" class="stat-box-value">0 BYN</div>
+                        <div class="stat-box-label">Доход за текущий месяц</div>
+                    </div>
+                    <div class="stat-box">
+                        <div id="stat-cancel-rate" class="stat-box-value">0%</div>
+                        <div class="stat-box-label">Процент отмен</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="section-title" style="margin-top: 0;">Записи за последние 7 дней</div>
+                    <div id="stats-bar-chart" class="bar-chart"></div>
+                </div>
+                <div class="card">
+                    <div class="section-title" style="margin-top: 0;">Топ-3 популярные услуги</div>
+                    <div id="stats-top-services"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="denied-screen" class="access-denied" style="display: none;">
+        Доступ запрещён<br>
+        <span class="hint" style="display: block; margin-top: 8px;">Этот раздел доступен только мастеру.</span>
+    </div>
+    <div id="action-sheet-overlay" class="action-sheet-overlay">
+        <div class="action-sheet">
+            <div id="action-sheet-title" class="section-title" style="margin-top: 0;">Действия с заявкой</div>
+            <button type="button" class="btn" data-status="confirmed">Подтвердить</button>
+            <button type="button" class="btn" data-status="in_progress" style="background: #6f42c1;">Взять в
+                работу</button>
+            <button type="button" class="btn" data-status="done" style="background: #198754;">Завершить</button>
+            <button type="button" class="btn" data-status="cancelled" style="background: #dc3545;">Отменить</button>
+            <button type="button" class="btn btn-secondary" id="close-action-sheet">Закрыть</button>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        const MASTER_ID = 5678620898;
+        const user = tg.initDataUnsafe?.user;
+        const isAllowed = user && Number(user.id) === Number(MASTER_ID);
+        let allBookings = [];
+        let servicesMap = {};
+        let currentTab = 'today';
+        let activeBookingId = null;
+        const statusLabels = {
+            new: 'Новая',
+            confirmed: 'Подтверждена',
+            in_progress: 'В работе',
+            done: 'Выполнена',
+            cancelled: 'Отменена'
+        };
+        function getDateOffsetStr(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+        function openActionMenu(booking) {
+            if (!booking) return;
+            activeBookingId = booking.id;
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+            document.getElementById('action-sheet-title').textContent =
+                `Заявка #${booking.id}: ${booking.client_name} (${booking.booking_time || '—'})`;
+            document.getElementById('action-sheet-overlay').classList.add('open');
+        }
+        function closeActionMenu() {
+            activeBookingId = null;
+            document.getElementById('action-sheet-overlay').classList.remove('open');
+        }
+        document.getElementById('close-action-sheet').addEventListener('click', closeActionMenu);
+        document.getElementById('action-sheet-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'action-sheet-overlay') closeActionMenu();
+        });
+        document.querySelectorAll('#action-sheet-overlay [data-status]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!activeBookingId) return;
+                const newStatus = btn.dataset.status;
                 try {
-                    const [bookingsRes, servicesRes] = await Promise.all([
-                        fetch('/api/bookings'),
-                        fetch('/api/services')
-                    ]);
-                    allBookings = await bookingsRes.json();
-                    const services = await servicesRes.json();
-                    services.forEach(s => { servicesMap[s.id] = s.name; });
+                    const res = await fetch(`/api/bookings/${activeBookingId}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Telegram-Init-Data': tg.initData || ''
+                        },
+                        body: JSON.stringify({ status: newStatus })
+                    });
+                    if (!res.ok) throw new Error('Ошибка обновления статуса');
+                    const target = allBookings.find(b => b.id === activeBookingId);
+                    if (target) target.status = newStatus;
+                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                    closeActionMenu();
                     renderTab(currentTab);
-                } catch (error) {
-                    console.error('Ошибка загрузки данных:', error);
-                    document.getElementById('admin-bookings-list').innerHTML =
-                        '<p class="hint" style="color: #d63031;">Не удалось загрузить записи.</p>';
+                } catch (err) {
+                    console.error('Ошибка смены статуса:', err);
+                    if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+                    alert('Не удалось обновить статус заявки');
                 }
+            });
+        });
+        async function initAdmin() {
+            if (!isAllowed) {
+                document.getElementById('denied-screen').style.display = 'block';
+                return;
             }
-            function renderTab(tab) {
-                currentTab = tab;
-                const listEl = document.getElementById('admin-bookings-list');
-                const todayStr = getDateOffsetStr(0);
-                const tomorrowStr = getDateOffsetStr(1);
-                const weekEndStr = getDateOffsetStr(7);
-                const filtered = allBookings.filter(b => {
-                    if (!b.booking_date) return false;
-                    if (tab === 'today') return b.booking_date === todayStr;
-                    if (tab === 'tomorrow') return b.booking_date === tomorrowStr;
-                    if (tab === 'week') return b.booking_date >= todayStr && b.booking_date <= weekEndStr;
-                    return false;
-                }).sort((a, b) => {
-                    const dateCmp = (a.booking_date || '').localeCompare(b.booking_date || '');
-                    return dateCmp !== 0 ? dateCmp : (a.booking_time || '').localeCompare(b.booking_time || '');
-                });
-                if (filtered.length === 0) {
-                    listEl.innerHTML = '<div class="card"><p class="hint" style="margin: 0;">На выбранный период записей нет</p></div>';
-                    return;
-                }
-                listEl.innerHTML = filtered.map(b => {
-                    const serviceName = b.service_name || servicesMap[b.service_id] || 'Услуга не указана';
-                    const statusClass = `status-${b.status || 'new'}`;
-                    const statusText = statusLabels[b.status] || b.status || 'Новая';
-                    const datePrefix = tab === 'week' ? `${b.booking_date} · ` : '';
-                    return `
+            document.getElementById('admin-content').style.display = 'block';
+            try {
+                const [bookingsRes, servicesRes] = await Promise.all([
+                    fetch('/api/bookings'),
+                    fetch('/api/services')
+                ]);
+                allBookings = await bookingsRes.json();
+                const services = await servicesRes.json();
+                services.forEach(s => { servicesMap[s.id] = s.name; });
+                renderTab(currentTab);
+            } catch (error) {
+                console.error('Ошибка загрузки данных:', error);
+                document.getElementById('admin-bookings-list').innerHTML =
+                    '<p class="hint" style="color: #d63031;">Не удалось загрузить записи.</p>';
+            }
+        }
+        function renderTab(tab) {
+            currentTab = tab;
+            const listEl = document.getElementById('admin-bookings-list');
+            const todayStr = getDateOffsetStr(0);
+            const tomorrowStr = getDateOffsetStr(1);
+            const weekEndStr = getDateOffsetStr(7);
+            const filtered = allBookings.filter(b => {
+                if (!b.booking_date) return false;
+                if (tab === 'today') return b.booking_date === todayStr;
+                if (tab === 'tomorrow') return b.booking_date === tomorrowStr;
+                if (tab === 'week') return b.booking_date >= todayStr && b.booking_date <= weekEndStr;
+                return false;
+            }).sort((a, b) => {
+                const dateCmp = (a.booking_date || '').localeCompare(b.booking_date || '');
+                return dateCmp !== 0 ? dateCmp : (a.booking_time || '').localeCompare(b.booking_time || '');
+            });
+            if (filtered.length === 0) {
+                listEl.innerHTML = '<div class="card"><p class="hint" style="margin: 0;">На выбранный период записей нет</p></div>';
+                return;
+            }
+            listEl.innerHTML = filtered.map(b => {
+                const serviceName = b.service_name || servicesMap[b.service_id] || 'Услуга не указана';
+                const statusClass = `status-${b.status || 'new'}`;
+                const statusText = statusLabels[b.status] || b.status || 'Новая';
+                const datePrefix = tab === 'week' ? `${b.booking_date} · ` : '';
+                return `
                     <div class="booking-item" data-id="${b.id}">
                         <div class="booking-header">
                             <span>${datePrefix}${b.booking_time || '—'} — ${b.client_name}</span>
@@ -364,133 +365,133 @@
                         <div class="hint" style="margin: 0;">${b.client_phone}</div>
                     </div>
                 `;
-                }).join('');
-                listEl.querySelectorAll('.booking-item').forEach(card => {
-                    const bookingId = Number(card.dataset.id);
-                    const bookingObj = allBookings.find(b => b.id === bookingId);
-                    let pressTimer = null;
-                    let touchStartX = 0;
-                    const startPress = () => {
-                        pressTimer = setTimeout(() => openActionMenu(bookingObj), 600);
-                    };
-                    const cancelPress = () => clearTimeout(pressTimer);
-                    card.addEventListener('touchstart', (e) => {
-                        touchStartX = e.touches[0].clientX;
-                        startPress();
-                    }, { passive: true });
-                    card.addEventListener('touchmove', (e) => {
-                        const diffX = touchStartX - e.touches[0].clientX;
-                        if (Math.abs(diffX) > 15) cancelPress();
-                        if (diffX > 60) openActionMenu(bookingObj);
-                    }, { passive: true });
-                    card.addEventListener('touchend', cancelPress);
-                    card.addEventListener('mousedown', startPress);
-                    card.addEventListener('mouseup', cancelPress);
-                    card.addEventListener('mouseleave', cancelPress);
-                });
+            }).join('');
+            listEl.querySelectorAll('.booking-item').forEach(card => {
+                const bookingId = Number(card.dataset.id);
+                const bookingObj = allBookings.find(b => b.id === bookingId);
+                let pressTimer = null;
+                let touchStartX = 0;
+                const startPress = () => {
+                    pressTimer = setTimeout(() => openActionMenu(bookingObj), 600);
+                };
+                const cancelPress = () => clearTimeout(pressTimer);
+                card.addEventListener('touchstart', (e) => {
+                    touchStartX = e.touches[0].clientX;
+                    startPress();
+                }, { passive: true });
+                card.addEventListener('touchmove', (e) => {
+                    const diffX = touchStartX - e.touches[0].clientX;
+                    if (Math.abs(diffX) > 15) cancelPress();
+                    if (diffX > 60) openActionMenu(bookingObj);
+                }, { passive: true });
+                card.addEventListener('touchend', cancelPress);
+                card.addEventListener('mousedown', startPress);
+                card.addEventListener('mouseup', cancelPress);
+                card.addEventListener('mouseleave', cancelPress);
+            });
+        }
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                renderTab(btn.dataset.tab);
+            });
+        });
+        const dayNamesRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+        const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+        document.getElementById('nav-bookings-view').addEventListener('click', () => {
+            document.getElementById('bookings-view').style.display = 'block';
+            document.getElementById('schedule-view').style.display = 'none';
+            document.getElementById('nav-bookings-view').classList.remove('btn-secondary');
+            document.getElementById('nav-schedule-view').classList.add('btn-secondary');
+        });
+        document.getElementById('nav-schedule-view').addEventListener('click', async () => {
+            document.getElementById('bookings-view').style.display = 'none';
+            document.getElementById('schedule-view').style.display = 'block';
+            document.getElementById('nav-schedule-view').classList.remove('btn-secondary');
+            document.getElementById('nav-bookings-view').classList.add('btn-secondary');
+            await loadScheduleScreen();
+        });
+        let servicesPriceMap = {};
+        function switchAdminView(viewName) {
+            document.getElementById('bookings-view').style.display = viewName === 'bookings' ? 'block' : 'none';
+            document.getElementById('schedule-view').style.display = viewName === 'schedule' ? 'block' : 'none';
+            document.getElementById('stats-view').style.display = viewName === 'stats' ? 'block' : 'none';
+            document.getElementById('nav-bookings-view').classList.toggle('btn-secondary', viewName !== 'bookings');
+            document.getElementById('nav-schedule-view').classList.toggle('btn-secondary', viewName !== 'schedule');
+            document.getElementById('nav-stats-view').classList.toggle('btn-secondary', viewName !== 'stats');
+        }
+        document.getElementById('nav-bookings-view').addEventListener('click', () => switchAdminView('bookings'));
+        document.getElementById('nav-schedule-view').addEventListener('click', async () => {
+            switchAdminView('schedule');
+            await loadScheduleScreen();
+        });
+        document.getElementById('nav-stats-view').addEventListener('click', () => {
+            switchAdminView('stats');
+            renderStatsScreen();
+        });
+        function renderStatsScreen() {
+            const now = new Date();
+            const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const monthIncome = allBookings
+                .filter(b => b.booking_date && b.booking_date.startsWith(currentMonthPrefix) && b.status !== 'cancelled')
+                .reduce((sum, b) => sum + (servicesPriceMap[b.service_id] || 0), 0);
+            document.getElementById('stat-month-income').textContent = `${monthIncome} BYN`;
+            const totalCount = allBookings.length;
+            const cancelledCount = allBookings.filter(b => b.status === 'cancelled').length;
+            const cancelRate = totalCount > 0 ? Math.round((cancelledCount / totalCount) * 100) : 0;
+            document.getElementById('stat-cancel-rate').textContent = `${cancelRate}%`;
+            const daysData = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const label = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+                const count = allBookings.filter(b => b.booking_date === iso && b.status !== 'cancelled').length;
+                daysData.push({ label, count });
             }
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-                    renderTab(btn.dataset.tab);
-                });
-            });
-            const dayNamesRu = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-            const dayOrder = [1, 2, 3, 4, 5, 6, 0];
-            document.getElementById('nav-bookings-view').addEventListener('click', () => {
-                document.getElementById('bookings-view').style.display = 'block';
-                document.getElementById('schedule-view').style.display = 'none';
-                document.getElementById('nav-bookings-view').classList.remove('btn-secondary');
-                document.getElementById('nav-schedule-view').classList.add('btn-secondary');
-            });
-            document.getElementById('nav-schedule-view').addEventListener('click', async () => {
-                document.getElementById('bookings-view').style.display = 'none';
-                document.getElementById('schedule-view').style.display = 'block';
-                document.getElementById('nav-schedule-view').classList.remove('btn-secondary');
-                document.getElementById('nav-bookings-view').classList.add('btn-secondary');
-                await loadScheduleScreen();
-            });
-            let servicesPriceMap = {};
-            function switchAdminView(viewName) {
-                document.getElementById('bookings-view').style.display = viewName === 'bookings' ? 'block' : 'none';
-                document.getElementById('schedule-view').style.display = viewName === 'schedule' ? 'block' : 'none';
-                document.getElementById('stats-view').style.display = viewName === 'stats' ? 'block' : 'none';
-                document.getElementById('nav-bookings-view').classList.toggle('btn-secondary', viewName !== 'bookings');
-                document.getElementById('nav-schedule-view').classList.toggle('btn-secondary', viewName !== 'schedule');
-                document.getElementById('nav-stats-view').classList.toggle('btn-secondary', viewName !== 'stats');
-            }
-            document.getElementById('nav-bookings-view').addEventListener('click', () => switchAdminView('bookings'));
-            document.getElementById('nav-schedule-view').addEventListener('click', async () => {
-                switchAdminView('schedule');
-                await loadScheduleScreen();
-            });
-            document.getElementById('nav-stats-view').addEventListener('click', () => {
-                switchAdminView('stats');
-                renderStatsScreen();
-            });
-            function renderStatsScreen() {
-                const now = new Date();
-                const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-                const monthIncome = allBookings
-                    .filter(b => b.booking_date && b.booking_date.startsWith(currentMonthPrefix) && b.status !== 'cancelled')
-                    .reduce((sum, b) => sum + (servicesPriceMap[b.service_id] || 0), 0);
-                document.getElementById('stat-month-income').textContent = `${monthIncome} BYN`;
-                const totalCount = allBookings.length;
-                const cancelledCount = allBookings.filter(b => b.status === 'cancelled').length;
-                const cancelRate = totalCount > 0 ? Math.round((cancelledCount / totalCount) * 100) : 0;
-                document.getElementById('stat-cancel-rate').textContent = `${cancelRate}%`;
-                const daysData = [];
-                for (let i = 6; i >= 0; i--) {
-                    const d = new Date();
-                    d.setDate(d.getDate() - i);
-                    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                    const label = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
-                    const count = allBookings.filter(b => b.booking_date === iso && b.status !== 'cancelled').length;
-                    daysData.push({ label, count });
-                }
-                const maxCount = Math.max(...daysData.map(d => d.count), 1);
-                document.getElementById('stats-bar-chart').innerHTML = daysData.map(d => {
-                    const heightPct = Math.round((d.count / maxCount) * 85);
-                    return `
+            const maxCount = Math.max(...daysData.map(d => d.count), 1);
+            document.getElementById('stats-bar-chart').innerHTML = daysData.map(d => {
+                const heightPct = Math.round((d.count / maxCount) * 85);
+                return `
                         <div class="bar-col">
                             <div class="bar-count">${d.count}</div>
                             <div class="bar-fill" style="height: ${heightPct}%;"></div>
                             <div class="bar-label">${d.label}</div>
                         </div>
                     `;
-                }).join('');
-                const serviceCounts = {};
-                allBookings.filter(b => b.status !== 'cancelled').forEach(b => {
-                    const name = b.service_name || servicesMap[b.service_id] || 'Другая услуга';
-                    serviceCounts[name] = (serviceCounts[name] || 0) + 1;
-                });
-                const top3 = Object.entries(serviceCounts)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 3);
-                const topEl = document.getElementById('stats-top-services');
-                if (top3.length === 0) {
-                    topEl.innerHTML = '<p class="hint" style="margin: 0;">Пока недостаточно данных для рейтинга.</p>';
-                } else {
-                    const medals = ['🥇', '🥈', '🥉'];
-                    topEl.innerHTML = top3.map(([name, cnt], idx) => `
+            }).join('');
+            const serviceCounts = {};
+            allBookings.filter(b => b.status !== 'cancelled').forEach(b => {
+                const name = b.service_name || servicesMap[b.service_id] || 'Другая услуга';
+                serviceCounts[name] = (serviceCounts[name] || 0) + 1;
+            });
+            const top3 = Object.entries(serviceCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+            const topEl = document.getElementById('stats-top-services');
+            if (top3.length === 0) {
+                topEl.innerHTML = '<p class="hint" style="margin: 0;">Пока недостаточно данных для рейтинга.</p>';
+            } else {
+                const medals = ['🥇', '🥈', '🥉'];
+                topEl.innerHTML = top3.map(([name, cnt], idx) => `
                         <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,0.15);">
                             <span>${medals[idx]} ${name}</span>
                             <strong>${cnt} зап.</strong>
                         </div>
                     `).join('');
-                }
             }
-            async function loadScheduleScreen() {
-                const res = await fetch('/api/schedule');
-                const { days, blocked } = await res.json();
-                const listEl = document.getElementById('week-schedule-list');
-                listEl.innerHTML = dayOrder.map(dayNum => {
-                    const d = days.find(item => item.day_of_week === dayNum) || {
-                        day_of_week: dayNum, is_working: 1, start_time: '10:00', end_time: '18:00'
-                    };
-                    return `
+        }
+        async function loadScheduleScreen() {
+            const res = await fetch('/api/schedule');
+            const { days, blocked } = await res.json();
+            const listEl = document.getElementById('week-schedule-list');
+            listEl.innerHTML = dayOrder.map(dayNum => {
+                const d = days.find(item => item.day_of_week === dayNum) || {
+                    day_of_week: dayNum, is_working: 1, start_time: '10:00', end_time: '18:00'
+                };
+                return `
                     <div class="card" data-day="${dayNum}" style="padding: 12px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                             <strong>${dayNamesRu[dayNum]}</strong>
@@ -506,64 +507,64 @@
                         </div>
                     </div>
                 `;
-                }).join('');
-                listEl.querySelectorAll('.card[data-day]').forEach(card => {
-                    const dayNum = Number(card.dataset.day);
-                    const cb = card.querySelector('.day-working-cb');
-                    const startInp = card.querySelector('.day-start');
-                    const endInp = card.querySelector('.day-end');
-                    const saveDay = async () => {
-                        const isWorking = cb.checked;
-                        cb.nextElementSibling.textContent = isWorking ? 'Рабочий' : 'Выходной';
-                        startInp.disabled = !isWorking;
-                        endInp.disabled = !isWorking;
-                        await fetch(`/api/schedule/${dayNum}`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                is_working: isWorking,
-                                start_time: startInp.value,
-                                end_time: endInp.value
-                            })
-                        });
-                        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-                    };
-                    cb.addEventListener('change', saveDay);
-                    startInp.addEventListener('change', saveDay);
-                    endInp.addEventListener('change', saveDay);
-                });
-                const blockedEl = document.getElementById('blocked-slots-list');
-                blockedEl.innerHTML = blocked.length
-                    ? blocked.map(b => `
+            }).join('');
+            listEl.querySelectorAll('.card[data-day]').forEach(card => {
+                const dayNum = Number(card.dataset.day);
+                const cb = card.querySelector('.day-working-cb');
+                const startInp = card.querySelector('.day-start');
+                const endInp = card.querySelector('.day-end');
+                const saveDay = async () => {
+                    const isWorking = cb.checked;
+                    cb.nextElementSibling.textContent = isWorking ? 'Рабочий' : 'Выходной';
+                    startInp.disabled = !isWorking;
+                    endInp.disabled = !isWorking;
+                    await fetch(`/api/schedule/${dayNum}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            is_working: isWorking,
+                            start_time: startInp.value,
+                            end_time: endInp.value
+                        })
+                    });
+                    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                };
+                cb.addEventListener('change', saveDay);
+                startInp.addEventListener('change', saveDay);
+                endInp.addEventListener('change', saveDay);
+            });
+            const blockedEl = document.getElementById('blocked-slots-list');
+            blockedEl.innerHTML = blocked.length
+                ? blocked.map(b => `
                     <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,0.15);">
                         <span>${b.slot_date} в <strong>${b.slot_time}</strong></span>
                         <button type="button" class="btn btn-secondary unblock-btn" data-id="${b.id}" style="width: auto; padding: 4px 10px; font-size: 0.85rem;">✕</button>
                     </div>
                 `).join('')
-                    : '<p class="hint" style="margin: 0;">Заблокированных слотов нет.</p>';
-                blockedEl.querySelectorAll('.unblock-btn').forEach(btn => {
-                    btn.addEventListener('click', async () => {
-                        await fetch(`/api/schedule/block/${btn.dataset.id}`, { method: 'DELETE' });
-                        await loadScheduleScreen();
-                    });
+                : '<p class="hint" style="margin: 0;">Заблокированных слотов нет.</p>';
+            blockedEl.querySelectorAll('.unblock-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    await fetch(`/api/schedule/block/${btn.dataset.id}`, { method: 'DELETE' });
+                    await loadScheduleScreen();
                 });
-            }
-            document.getElementById('btn-block-slot').addEventListener('click', async () => {
-                const slot_date = document.getElementById('block-slot-date').value;
-                const slot_time = document.getElementById('block-slot-time').value;
-                if (!slot_date) {
-                    alert('Выберите дату для блокировки слота');
-                    return;
-                }
-                await fetch('/api/schedule/block', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ slot_date, slot_time })
-                });
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-                await loadScheduleScreen();
             });
-            initAdmin();
-        </script>
-    </body>
+        }
+        document.getElementById('btn-block-slot').addEventListener('click', async () => {
+            const slot_date = document.getElementById('block-slot-date').value;
+            const slot_time = document.getElementById('block-slot-time').value;
+            if (!slot_date) {
+                alert('Выберите дату для блокировки слота');
+                return;
+            }
+            await fetch('/api/schedule/block', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slot_date, slot_time })
+            });
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            await loadScheduleScreen();
+        });
+        initAdmin();
+    </script>
+</body>
 </html>
