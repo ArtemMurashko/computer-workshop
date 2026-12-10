@@ -19,6 +19,10 @@
                     <p class="subtitle" style="margin: 0;">Сервисный центр «КомпМастер»</p>
                 </div>
             </div>
+            <div id="offline-banner"
+                style="display: none; background: #ff7675; color: #ffffff; text-align: center; padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 12px;">
+                Вы находитесь в offline-режиме
+            </div>
             <div class="section-title">О мастере</div>
             <ul class="info-list">
                 <li>👨‍🔧 <span><strong>Мастер:</strong> Артём (опыт работы 2 года)</span></li>
@@ -36,9 +40,18 @@
     <div id="services-section" class="tab-section">
         <div class="section-title">Наши услуги</div>
         <div id="services-list">
-            <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
-            <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
-            <div class="skeleton-card"><div class="skeleton-line title"></div><div class="skeleton-line meta"></div></div>
+            <div class="skeleton-card">
+                <div class="skeleton-line title"></div>
+                <div class="skeleton-line meta"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton-line title"></div>
+                <div class="skeleton-line meta"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton-line title"></div>
+                <div class="skeleton-line meta"></div>
+            </div>
         </div>
         <button type="button" class="btn btn-secondary back-home-btn" style="margin-top: 8px;">◀️ На главный
             экран</button>
@@ -53,7 +66,8 @@
             <div class="section-title">2. Выберите время</div>
             <div id="time-slots-list" class="time-grid"></div>
         </div>
-        <button type="button" class="btn btn-secondary" id="back-to-services-btn" style="margin-top: 8px;">◀️ К выбору услуг</button>
+        <button type="button" class="btn btn-secondary" id="back-to-services-btn" style="margin-top: 8px;">◀️ К выбору
+            услуг</button>
     </div>
     <div id="confirm-section" class="tab-section">
         <div class="card">
@@ -81,15 +95,18 @@
                 <input type="tel" id="webapp-phone" placeholder="+375 (29) 123-45-67" required>
                 <div style="margin-top: 8px;">
                     <label for="webapp-problem" class="confirm-label">Описание проблемы (необязательно):</label>
-                    <textarea id="webapp-problem" rows="2" placeholder="Например: сильно греется ноутбук, шумит кулер..."></textarea>
+                    <textarea id="webapp-problem" rows="2"
+                        placeholder="Например: сильно греется ноутбук, шумит кулер..."></textarea>
                 </div>
                 <div style="margin-top: 8px;">
                     <label for="webapp-address" class="confirm-label">Адрес выезда (если нужен мастер на дом):</label>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <input type="text" id="webapp-address" placeholder="Улица, дом, квартира" style="margin-bottom: 0;">
-                        <button type="button" class="btn btn-secondary" id="btn-get-location" style="width: auto; white-space: nowrap; padding: 10px 12px;">Указать адрес</button>
+                        <input type="text" id="webapp-address" placeholder="Улица, дом, квартира"
+                            style="margin-bottom: 0;">
+                        <button type="button" class="btn btn-secondary" id="btn-get-location"
+                            style="width: auto; white-space: nowrap; padding: 10px 12px;">Указать адрес</button>
                     </div>
-                </div>                
+                </div>
             </div>
         </div>
         <button type="button" class="btn btn-secondary" id="back-to-datetime-btn">◀️ Изменить дату и время</button>
@@ -98,7 +115,7 @@
         <div class="section-title">Мои записи</div>
         <div id="my-bookings-list"></div>
         <button type="button" class="btn btn-secondary back-home-btn">◀️ На главный экран</button>
-    </div>    
+    </div>
     <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
@@ -133,100 +150,122 @@
             }
         }
         let selectedServices = [];
-        async function loadWebAppServices() {
+        const CACHE_KEY = 'mric-cache-Мурашко Артём Александрович';
+        function updateNetworkStatus() {
+            const banner = document.getElementById('offline-banner');
+            if (banner) {
+                banner.style.display = navigator.onLine ? 'none' : 'block';
+            }
+        }
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+        updateNetworkStatus();
+        function renderServicesCards(services) {
             const listEl = document.getElementById('services-list');
             const summaryEl = document.getElementById('services-summary');
+            if (!services || services.length === 0) {
+                listEl.innerHTML = '<p class="hint">Список услуг пока пуст.</p>';
+                return;
+            }
+            listEl.innerHTML = services.map((s, index) => `
+                <div class="service-card" 
+                    style="--i ${index * 70}ms;"
+                    data-id="${s.id}" 
+                    data-name="${s.name}" 
+                    data-price="${s.price}"
+                    data-duration="${s.duration}"
+                    data-description="${s.description || 'Профессиональное обслуживание и гарантия качества.'}">
+                    ${s.popular ? '<span class="popular-badge">🔥 Популярное</span>' : ''}
+                    <div class="service-card-title">${s.name}</div>
+                    <div class="service-card-meta">
+                        <span>⏱ ~${s.duration} мин</span>
+                        <span class="service-card-price">от ${s.price} BYN</span>
+                    </div>
+                </div>
+            `).join('');
+            listEl.querySelectorAll('.service-card').forEach(card => {
+                let pressTimer = null;
+                let isLongPress = false;
+                const startPress = () => {
+                    isLongPress = false;
+                    pressTimer = setTimeout(() => {
+                        isLongPress = true;
+                        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+                        const title = card.dataset.name;
+                        const message = [
+                            card.dataset.description,
+                            `Длительность: ~${card.dataset.duration} мин`,
+                            `Стоимость: от ${card.dataset.price} BYN`
+                        ].join('\n\n');
+                        if (tg.showPopup) {
+                            tg.showPopup({
+                                title: title,
+                                message: message,
+                                buttons: [{ type: 'ok', text: 'Понятно' }]
+                            });
+                        } else {
+                            alert(`${title}\n\n${message}`);
+                        }
+                    }, 600);
+                };
+                const cancelPress = () => clearTimeout(pressTimer);
+                card.addEventListener('touchstart', startPress, { passive: true });
+                card.addEventListener('touchend', cancelPress);
+                card.addEventListener('touchmove', cancelPress);
+                card.addEventListener('mousedown', startPress);
+                card.addEventListener('mouseup', cancelPress);
+                card.addEventListener('mouseleave', cancelPress);
+                card.addEventListener('click', () => {
+                    if (isLongPress) return;
+                    const id = Number(card.dataset.id);
+                    const name = card.dataset.name;
+                    const price = Number(card.dataset.price) || 0;
+                    const index = selectedServices.findIndex(item => item.id === id);
+                    if (index === -1) {
+                        selectedServices.push({ id, name, price });
+                        card.classList.add('selected');
+                        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                    } else {
+                        selectedServices.splice(index, 1);
+                        card.classList.remove('selected');
+                        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('soft');
+                    }
+                    const count = selectedServices.length;
+                    const total = selectedServices.reduce((sum, item) => sum + item.price, 0);
+                    if (count > 0) {
+                        summaryEl.textContent = `Выбрано: ${count} услуг | Итого: ${total} BYN`;
+                        summaryEl.classList.add('visible');
+                        tg.MainButton.setText('Далее →');
+                        tg.MainButton.show();
+                    } else {
+                        summaryEl.classList.remove('visible');
+                        tg.MainButton.hide();
+                    }
+                });
+            });
+        }
+        async function loadWebAppServices() {
+            const listEl = document.getElementById('services-list');
             try {
-                const services = await (await fetch('/api/services')).json();
-                if (services.length === 0) {
-                    listEl.innerHTML = '<p class="hint">Список услуг пока пуст.</p>';
+                const res = await fetch('/api/services');
+                if (!res.ok) throw new Error('Ошибка ответа сервера');
+                const services = await res.json();
+                localStorage.setItem(CACHE_KEY, JSON.stringify(services));
+                renderServicesCards(services);
+            } catch (error) {
+                console.error('Ошибка загрузки услуг, пробуем кэш:', error);
+                const cached = localStorage.getItem(CACHE_KEY);
+                if (cached) {
+                    renderServicesCards(JSON.parse(cached));
+                    const banner = document.getElementById('offline-banner');
+                    if (banner) banner.style.display = 'block';
                     return;
                 }
-                listEl.innerHTML = services.map((s, index) => `
-                    <div class="service-card" 
-                        style="--i ${index * 70}ms;"
-                        data-id="${s.id}" 
-                        data-name="${s.name}" 
-                        data-price="${s.price}"
-                        data-duration="${s.duration}"
-                        data-description="${s.description || 'Профессиональное обслуживание и гарантия качества.'}">
-                        ${s.popular ? '<span class="popular-badge">🔥 Популярное</span>' : ''}
-                        <div class="service-card-title">${s.name}</div>
-                        <div class="service-card-meta">
-                            <span>⏱ ~${s.duration} мин</span>
-                            <span class="service-card-price">от ${s.price} BYN</span>
-                        </div>
-                    </div>
-                `).join('');
-                listEl.querySelectorAll('.service-card').forEach(card => {
-                    let pressTimer = null;
-                    let isLongPress = false;
-                    const startPress = () => {
-                        isLongPress = false;
-                        pressTimer = setTimeout(() => {
-                            isLongPress = true;
-                            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-                            const title = card.dataset.name;
-                            const message = [
-                                card.dataset.description,
-                                `Длительность: ~${card.dataset.duration} мин`,
-                                `Стоимость: от ${card.dataset.price} BYN`
-                            ].join('\n\n');
-                            if (tg.showPopup) {
-                                tg.showPopup({
-                                    title: title,
-                                    message: message,
-                                    buttons: [{ type: 'ok', text: 'Понятно' }]
-                                });
-                            } else {
-                                alert(`${title}\n\n${message}`);
-                            }
-                        }, 600);
-                    };
-                    const cancelPress = () => clearTimeout(pressTimer);
-                    card.addEventListener('touchstart', startPress, { passive: true });
-                    card.addEventListener('touchend', cancelPress);
-                    card.addEventListener('touchmove', cancelPress);
-                    card.addEventListener('mousedown', startPress);
-                    card.addEventListener('mouseup', cancelPress);
-                    card.addEventListener('mouseleave', cancelPress);
-                    card.addEventListener('click', () => {
-                        if (isLongPress) return;
-
-                        const id = Number(card.dataset.id);
-                        const name = card.dataset.name;
-                        const price = Number(card.dataset.price) || 0;
-                        const index = selectedServices.findIndex(item => item.id === id);
-                        if (index === -1) {
-                            selectedServices.push({ id, name, price });
-                            card.classList.add('selected');
-                            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-                        } else {
-                            selectedServices.splice(index, 1);
-                            card.classList.remove('selected');
-                            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('soft');
-                        }
-                        const count = selectedServices.length;
-                        const total = selectedServices.reduce((sum, item) => sum + item.price, 0);
-                        if (count > 0) {
-                            summaryEl.textContent = `Выбрано: ${count} услуг | Итого: ${total} BYN`;
-                            summaryEl.classList.add('visible');
-                            tg.MainButton.setText('Далее →');
-                            tg.MainButton.show();
-                        } else {
-                            summaryEl.classList.remove('visible');
-                            tg.MainButton.hide();
-                        }
-                    });
-                });
-            } catch (error) {
-                console.error('Ошибка загрузки услуг:', error);
                 if (tg.HapticFeedback) {
                     tg.HapticFeedback.notificationOccurred('error');
                 }
                 listEl.innerHTML = `
                     <div class="empty-state">
-                        <div class="empty-state-icon">😟</div>
                         <div class="empty-state-text">Не удалось загрузить данные</div>
                         <button type="button" class="btn" onclick="loadWebAppServices()">🔄 Попробовать снова</button>
                     </div>
@@ -362,7 +401,7 @@
                     service_id: selectedServices[0]?.id || null,
                     booking_date: selectedDate,
                     booking_time: selectedTime,
-                    problem_description: detailsParts.join(' | '),  
+                    problem_description: detailsParts.join(' | '),
                     telegram_id: user?.id ? String(user.id) : null,
                     _webapp_v: 'mric-15'
                 };
