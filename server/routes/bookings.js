@@ -3,38 +3,23 @@ const router = express.Router();
 const db = require('../database');
 const { notifyMaster, notifyClientStatus  } = require('../bot');
 router.post('/', (req, res) => {
-    const client_name = req.body.client_name || req.body.name;
-    const client_phone = req.body.client_phone || req.body.phone;
-    const service_id = req.body.service_id || req.body.serviceId;
-    const booking_date = req.body.booking_date || req.body.date || null;
-    const booking_time = req.body.booking_time || req.body.time || null;
-    const problem_description = req.body.problem_description || req.body.problem || null;
-    const status = req.body.status || 'new';
-    if (!client_name || !String(client_name).trim()) {
-        return res.status(400).json({ error: 'Поле client_name обязательно' });
+    const { name, phone, serviceId, date, time, problem, telegram_id } = req.body;
+    const cName = (req.body.client_name || name || '').trim();
+    const cPhone = (req.body.client_phone || phone || '').trim();
+    const sId = Number(req.body.service_id || serviceId);
+    const bDate = req.body.booking_date || date || null;
+    const bTime = req.body.booking_time || time || null;
+    if (!cName || !cPhone || !sId) {
+        return res.status(400).json({ error: 'Заполните имя, телефон и услугу' });
     }
-    if (!client_phone || !String(client_phone).trim()) {
-        return res.status(400).json({ error: 'Поле client_phone обязательно' });
+    if (bDate && bTime) {
+        const busy = db.prepare("SELECT id FROM bookings WHERE booking_date = ? AND booking_time = ? AND status != 'cancelled'").get(bDate, bTime);
+        if (busy) return res.status(409).json({ error: 'Это время уже занято' });
     }
-    if (!service_id) {
-        return res.status(400).json({ error: 'Поле service_id обязательно' });
-    }
-    const stmt = db.prepare(`
-        INSERT INTO bookings (client_name, client_phone, service_id, booking_date, booking_time, problem_description, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    const info = stmt.run(
-        String(client_name).trim(),
-        String(client_phone).trim(),
-        Number(service_id),
-        booking_date,
-        booking_time,
-        problem_description,
-        status
-    );
-    const newBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(info.lastInsertRowid);
-    notifyMaster(newBooking);
-    res.status(201).json(newBooking);
+    const resDb = db.prepare("INSERT INTO bookings (client_name, client_phone, service_id, booking_date, booking_time, problem_description, status, telegram_id) VALUES (?, ?, ?, ?, ?, ?, 'new', ?)").run(cName, cPhone, sId, bDate, bTime, req.body.problem_description || problem || null, telegram_id ? String(telegram_id) : null);
+    const created = db.prepare('SELECT * FROM bookings WHERE id = ?').get(resDb.lastInsertRowid);
+    notifyMaster(created);
+    res.status(201).json(created);
 });
 router.get('/', (req, res) => {
     let rows;
@@ -78,14 +63,10 @@ router.patch('/:id/status', (req, res) => {
     const update = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
     res.json(update);
 });
-router.all('/:id', (req, res) => {
+router.patch('/:id', (req, res) => {
     const existing = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
-    const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
-    if (updatedBooking) {
-        notifyClientStatus(updatedBooking);
-    }
     if (!existing) {
-        return res.status(404).json({error: 'Запись не найдена'});
+        return res.status(404).json({ error: 'Запись не найдена' });
     }
     const client_name = req.body.client_name ?? req.body.name ?? existing.client_name;
     const client_phone = req.body.client_phone ?? req.body.phone ?? existing.client_phone;
@@ -98,8 +79,13 @@ router.all('/:id', (req, res) => {
         UPDATE bookings
         SET client_name = ?, client_phone = ?, service_id = ?, booking_date = ?, booking_time = ?, problem_description = ?, status = ?
         WHERE id = ?
-        `).run(client_name, client_phone, service_id, booking_date, booking_time, problem_description, status, req.params.id);
-        const update = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+    `).run(client_name, client_phone, service_id, booking_date, booking_time, problem_description, status, req.params.id);
+
+    const update = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+
+    if (update && update.status !== existing.status) {
+        notifyClientStatus(update);
+    }
     res.json(update);
 });
 router.delete('/:id', (req, res) => {
