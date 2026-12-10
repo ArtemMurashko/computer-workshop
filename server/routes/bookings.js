@@ -78,7 +78,7 @@ router.patch('/:id/status', (req, res) => {
     const update = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
     res.json(update);
 });
-router.put('/:id', (req, res) => {
+router.all('/:id', (req, res) => {
     const existing = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
     const updatedBooking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
     if (updatedBooking) {
