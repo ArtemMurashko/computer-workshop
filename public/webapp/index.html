@@ -278,6 +278,7 @@
         });
         document.getElementById('btn-show-bookings').addEventListener('click', () => {
             showSection('bookings-section');
+            loadMyBookings();
         });
         document.querySelectorAll('.back-home-btn').forEach(btn => {
             btn.addEventListener('click', () => showSection('welcome-screen', 'back'));
