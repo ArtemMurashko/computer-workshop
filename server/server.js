@@ -30,13 +30,6 @@ app.get('/api/stats', (req, res) => {
     });
 });
 app.get('/api/health', (req, res) => {
-    res.json({
-        status: 'ok',
-        student: 'Мурашко Артём Александрович',
-        day: 6
-    });
-});
-app.get('/api/health', (req, res) => {
     try {
         const servicesCount = db.prepare('SELECT COUNT(*) AS cnt FROM services').get().cnt;
         const bookingsCount = db.prepare('SELECT COUNT(*) AS cnt FROM bookings').get().cnt;

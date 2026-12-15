@@ -512,6 +512,30 @@
                 addressInput.focus();
             }
         });
+        async function cancelMyBooking(id) {
+            const go = async () => {
+                try {
+                    const res = await fetch('/api/bookings/' + id, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'cancelled' })
+                    });
+                    if (res.ok) {
+                        loadMyBookings();
+                    } else {
+                        const msg = 'Не удалось отменить запись';
+                        window.tg?.showAlert ? tg.showAlert(msg) : alert(msg);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            };
+            if (window.tg && tg.showConfirm) {
+                tg.showConfirm('Отменить эту запись?', (ok) => { if (ok) go(); });
+            } else if (confirm('Отменить эту запись?')) {
+                go();
+            }
+        }
         async function loadMyBookings() {
             const box = document.getElementById('my-bookings-list');
             const all = await (await fetch('/api/bookings')).json();
@@ -520,7 +544,19 @@
                 box.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">У вас пока нет записей</div><button type="button" class="btn" onclick="showSection('services-section')">📝 Записаться</button></div>`;
                 return;
             }
-            box.innerHTML = mine.map(x => `<div class="card"><strong>${x.booking_date} ${x.booking_time}</strong><div>${x.service_name || 'Услуга'} (${x.status})</div></div>`).join('');
+            box.innerHTML = mine.map(x => {
+                const allowCancel = x.status === 'new' || x.status === 'confirmed';
+                const cancelBtn = allowCancel
+                    ? `<button type="button" class="btn" style="margin-top: 8px;" onclick="cancelMyBooking('${x.id}')">❌ Отменить</button>`
+                    : '';
+                return `
+                    <div class="card">
+                        <strong>${x.booking_date} ${x.booking_time}</strong>
+                        <div>${x.service_name || 'Услуга'} (${x.status})</div>
+                        ${cancelBtn}
+                    </div>
+                `;
+            }).join('');
         }
     </script>
 </body>
