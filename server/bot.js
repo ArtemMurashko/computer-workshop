@@ -310,7 +310,7 @@ async function notifyClientStatus(booking) {
     } else if (booking.status === 'done') {
         text = `Заказ выполнен (${serviceName})! Можете забирать технику.`;
     } else if (booking.status === 'cancelled') {
-        text = 'К сожалению, запись отклонена. Выберите другое время';
+        text = 'Запись отклонена.';
     } else {
         return;
     }
