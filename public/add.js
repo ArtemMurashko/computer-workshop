@@ -182,6 +182,9 @@ if (bookingForm) {
                     throw new Error(errData.error || `Сервер вернул статус ${response.status}`);
                 }
                 const serverData = await response.json();
+                const savedIds = JSON.parse(sessionStorage.getItem('session_booking_ids') || '[]');
+                savedIds.push(serverData.id);
+                sessionStorage.setItem('session_booking_ids', JSON.stringify(savedIds));
                 console.log('Запись сохранена в БД:', serverData);
                 bookingForm.reset();
                 await renderBooking();
@@ -201,9 +204,15 @@ if (bookingForm) {
 async function renderBooking() {
     if (bookingList) bookingList.innerHTML = '<div class="spinner"></div>';
     try {
+        const navEntry = performance.getEntriesByType('navigation')[0];
+        if (navEntry && navEntry.type === 'reload') {
+            sessionStorage.removeItem('session_booking_ids');
+        }
         const response = await fetch('/api/bookings');
         if (!response.ok) throw new Error('Ошибка загрузки записей');
-        currentBookings = await response.json();
+        const allBookings = await response.json();
+        const sessionIds = JSON.parse(sessionStorage.getItem('session_booking_ids') || '[]');
+        currentBookings = allBookings.filter(booking => sessionIds.includes(booking.id));
         updateHeaderStats(currentBookings);
         if (!bookingList) return;
         if (currentBookings.length === 0) {
@@ -316,7 +325,7 @@ if (bookingList) {
             };
             try {
                 const res = await fetch(`/api/bookings/${id}`, {
-                    method: 'PUT',
+                    method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(updatedData)
                 });
