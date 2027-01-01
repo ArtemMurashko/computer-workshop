@@ -109,4 +109,5 @@
 **Мурашко Артём Александрович**
 * **GitHub:** [@ArtemMurashko](https://github.com/ArtemMurashko/)
 * **Демо проекта:** [https://computer-workshop-jaqy.onrender.com/](https://computer-workshop-jaqy.onrender.com/)
+* **Telegram-бот:** `@comp_master_mric_bot`
 * **Telegram:** `@Kako1tolox`
